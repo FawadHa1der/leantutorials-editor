@@ -4,13 +4,13 @@
     "tpil4": {
       "title": "Theorem Proving in Lean 4",
       "pageCount": 13,
-      "treeHash": "5240314dbc572fde",
+      "treeHash": "048d62539d96b67e",
       "syncedAt": "2026-12-02T17:36:42.901Z"
     },
     "fpil": {
       "title": "Functional Programming in Lean",
       "pageCount": 71,
-      "treeHash": "38f6f357966c604b",
+      "treeHash": "3cd63e16c9212649",
       "syncedAt": "2026-12-02T17:37:05.184Z"
     }
   }

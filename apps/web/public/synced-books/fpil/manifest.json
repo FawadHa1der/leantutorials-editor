@@ -17,7 +17,7 @@
       "num": "",
       "title": "Introduction",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Introduction/",
-      "contentHash": "1198fd266b1fe39a",
+      "contentHash": "77181d732678a717",
       "sections": [
         {
           "id": "getting-lean",
@@ -148,7 +148,7 @@
       "num": "",
       "title": "Acknowledgments",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Acknowledgments/",
-      "contentHash": "c72fe37a792731b5",
+      "contentHash": "fa1e9bc5ccf16d6a",
       "sections": [],
       "children": []
     },
@@ -158,7 +158,7 @@
       "num": "1.",
       "title": "Getting to Know Lean",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Getting-to-Know-Lean/",
-      "contentHash": "d838c4eec929b353",
+      "contentHash": "9caa521ab59dd326",
       "sections": [],
       "children": [
         {
@@ -167,7 +167,7 @@
           "num": "1.1.",
           "title": "Evaluating Expressions",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Getting-to-Know-Lean/Evaluating-Expressions/",
-          "contentHash": "b6388a9e400b573b",
+          "contentHash": "57cc7fa64d69b702",
           "sections": [
             {
               "id": "evaluating-messages",
@@ -188,7 +188,7 @@
           "num": "1.2.",
           "title": "Types",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Getting-to-Know-Lean/Types/",
-          "contentHash": "3ce8169977eddf45",
+          "contentHash": "e69c8c46a869fb36",
           "sections": [],
           "children": []
         },
@@ -198,7 +198,7 @@
           "num": "1.3.",
           "title": "Functions and Definitions",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Getting-to-Know-Lean/Functions-and-Definitions/",
-          "contentHash": "a8c0b0456496e992",
+          "contentHash": "298b66f13727e42e",
           "sections": [
             {
               "id": "defining-functions",
@@ -229,7 +229,7 @@
           "num": "1.4.",
           "title": "Structures",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Getting-to-Know-Lean/Structures/",
-          "contentHash": "1d03400276ab756a",
+          "contentHash": "6793c6d1544bc60f",
           "sections": [
             {
               "id": "updating-structures",
@@ -255,7 +255,7 @@
           "num": "1.5.",
           "title": "Datatypes and Patterns",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Getting-to-Know-Lean/Datatypes-and-Patterns/",
-          "contentHash": "1ed4e48cdd94d3ab",
+          "contentHash": "781f7873a981411e",
           "sections": [
             {
               "id": "pattern-matching",
@@ -276,7 +276,7 @@
           "num": "1.6.",
           "title": "Polymorphism",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Getting-to-Know-Lean/Polymorphism/",
-          "contentHash": "32003d9b47780b64",
+          "contentHash": "d2cc2b9e05de6afe",
           "sections": [
             {
               "id": "linked-lists",
@@ -342,7 +342,7 @@
           "num": "1.7.",
           "title": "Characters, Strings, and Slices",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Getting-to-Know-Lean/Characters___-Strings___-and-Slices/",
-          "contentHash": "a86951e234f551a2",
+          "contentHash": "930708b9783daefd",
           "sections": [
             {
               "id": "string-slices",
@@ -368,7 +368,7 @@
           "num": "1.8.",
           "title": "Additional Conveniences",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Getting-to-Know-Lean/Additional-Conveniences/",
-          "contentHash": "77eb7bd1abb20248",
+          "contentHash": "741b7bd1c86d3d00",
           "sections": [
             {
               "id": "automatic-implicit-parameters",
@@ -434,7 +434,7 @@
           "num": "1.9.",
           "title": "Summary",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Getting-to-Know-Lean/Summary/",
-          "contentHash": "9581072caa13efb3",
+          "contentHash": "2dd61f13387a60fe",
           "sections": [
             {
               "id": "Functional-Programming-in-Lean--Getting-to-Know-Lean--Summary--Evaluating-Expressions",
@@ -477,7 +477,7 @@
       "num": "2.",
       "title": "Hello, World!",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Hello___-World___/",
-      "contentHash": "53d52f613edc448d",
+      "contentHash": "42ebf81b2bfb7736",
       "sections": [],
       "children": [
         {
@@ -486,7 +486,7 @@
           "num": "2.1.",
           "title": "Running a Program",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Hello___-World___/Running-a-Program/",
-          "contentHash": "a4ef2764bbc6abd1",
+          "contentHash": "85aff863799c4da4",
           "sections": [
             {
               "id": "hello-world-parts",
@@ -517,7 +517,7 @@
           "num": "2.2.",
           "title": "Step By Step",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Hello___-World___/Step-By-Step/",
-          "contentHash": "0fb07b07847424ac",
+          "contentHash": "9797c843415cdb8a",
           "sections": [
             {
               "id": "stdio",
@@ -553,7 +553,7 @@
           "num": "2.3.",
           "title": "Starting a Project",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Hello___-World___/Starting-a-Project/",
-          "contentHash": "87f029e8aa56a1b6",
+          "contentHash": "773abef201cd97af",
           "sections": [
             {
               "id": "lake-new",
@@ -579,7 +579,7 @@
           "num": "2.4.",
           "title": "Worked Example: cat",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Hello___-World___/Worked-Example___--cat/",
-          "contentHash": "74aed90b8c43926f",
+          "contentHash": "cb61677daab874e9",
           "sections": [
             {
               "id": "example-cat-start",
@@ -625,7 +625,7 @@
           "num": "2.5.",
           "title": "Additional Conveniences",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Hello___-World___/Additional-Conveniences/",
-          "contentHash": "d33b56f874bf233d",
+          "contentHash": "f939d3ac9f7469d5",
           "sections": [
             {
               "id": "nested-actions",
@@ -651,7 +651,7 @@
           "num": "2.6.",
           "title": "Summary",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Hello___-World___/Summary/",
-          "contentHash": "9bebd0c3dd696f72",
+          "contentHash": "ecb82075334ca041",
           "sections": [
             {
               "id": "Functional-Programming-in-Lean--Hello___-World___--Summary--Evaluation-vs-Execution",
@@ -684,7 +684,7 @@
       "num": "",
       "title": "Interlude: Propositions, Proofs, and Indexing",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Interlude___-Propositions___-Proofs___-and-Indexing/",
-      "contentHash": "29c89430dea0ac16",
+      "contentHash": "6d67e8fb667a49d7",
       "sections": [
         {
           "id": "propositions-and-proofs",
@@ -730,7 +730,7 @@
       "num": "3.",
       "title": "Overloading and Type Classes",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Overloading-and-Type-Classes/",
-      "contentHash": "1b6964bc56ee7ae8",
+      "contentHash": "26c6fbe7350a5410",
       "sections": [],
       "children": [
         {
@@ -739,7 +739,7 @@
           "num": "3.1.",
           "title": "Positive Numbers",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Overloading-and-Type-Classes/Positive-Numbers/",
-          "contentHash": "b93b830e7620263d",
+          "contentHash": "0170de29307af52e",
           "sections": [
             {
               "id": "classes-and-instances",
@@ -795,7 +795,7 @@
           "num": "3.2.",
           "title": "Type Classes and Polymorphism",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Overloading-and-Type-Classes/Type-Classes-and-Polymorphism/",
-          "contentHash": "f2d7d862e593fa77",
+          "contentHash": "2380c77620db02c2",
           "sections": [
             {
               "id": "checking-polymorphic-types",
@@ -836,7 +836,7 @@
           "num": "3.3.",
           "title": "Controlling Instance Search",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Overloading-and-Type-Classes/Controlling-Instance-Search/",
-          "contentHash": "fb3d5ad5989d01c7",
+          "contentHash": "dc23740ad297fe1c",
           "sections": [
             {
               "id": "heterogeneous-operators",
@@ -867,7 +867,7 @@
           "num": "3.4.",
           "title": "Arrays and Indexing",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Overloading-and-Type-Classes/Arrays-and-Indexing/",
-          "contentHash": "b23cb03de451abbf",
+          "contentHash": "b42b21236b469c1e",
           "sections": [
             {
               "id": "array-indexing",
@@ -893,7 +893,7 @@
           "num": "3.5.",
           "title": "Standard Classes",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Overloading-and-Type-Classes/Standard-Classes/",
-          "contentHash": "c0b37a03af73349f",
+          "contentHash": "dfd1b00978c47a9f",
           "sections": [
             {
               "id": "arithmetic-classes",
@@ -949,7 +949,7 @@
           "num": "3.6.",
           "title": "Coercions",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Overloading-and-Type-Classes/Coercions/",
-          "contentHash": "84144560a7432fa5",
+          "contentHash": "cc85eb1b280edbca",
           "sections": [
             {
               "id": "string-path-coercion",
@@ -1005,7 +1005,7 @@
           "num": "3.7.",
           "title": "Additional Conveniences",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Overloading-and-Type-Classes/Additional-Conveniences/",
-          "contentHash": "a044383e19d43fb0",
+          "contentHash": "08ec2950ecf46043",
           "sections": [
             {
               "id": "instance-constructor-syntax",
@@ -1026,7 +1026,7 @@
           "num": "3.8.",
           "title": "Summary",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Overloading-and-Type-Classes/Summary/",
-          "contentHash": "45dbf013e7dac4dd",
+          "contentHash": "25dadd9cdb9a6807",
           "sections": [
             {
               "id": "Functional-Programming-in-Lean--Overloading-and-Type-Classes--Summary--Type-Classes-and-Overloading",
@@ -1064,7 +1064,7 @@
       "num": "4.",
       "title": "Monads",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monads/",
-      "contentHash": "0b6d191674ca3eb2",
+      "contentHash": "09cc82d9027f01b8",
       "sections": [],
       "children": [
         {
@@ -1073,7 +1073,7 @@
           "num": "4.1.",
           "title": "One API, Many Applications",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monads/One-API___-Many-Applications/",
-          "contentHash": "76dc904e71181c87",
+          "contentHash": "2ee48a36dd82012f",
           "sections": [
             {
               "id": "example-option-monad",
@@ -1114,7 +1114,7 @@
           "num": "4.2.",
           "title": "The Monad Type Class",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monads/The-Monad-Type-Class/",
-          "contentHash": "5ce8d6dae7a05549",
+          "contentHash": "870d96488f5f38b1",
           "sections": [
             {
               "id": "monad-class-polymorphism",
@@ -1155,7 +1155,7 @@
           "num": "4.3.",
           "title": "Example: Arithmetic in Monads",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monads/Example___-Arithmetic-in-Monads/",
-          "contentHash": "3119d93ba237aff8",
+          "contentHash": "edeadd6b20a91221",
           "sections": [
             {
               "id": "monads-arithmetic-example-expr",
@@ -1201,7 +1201,7 @@
           "num": "4.4.",
           "title": "do-Notation for Monads",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monads/do--Notation-for-Monads/",
-          "contentHash": "e51506e9399e5e5e",
+          "contentHash": "136e799f33c92a6e",
           "sections": [
             {
               "id": "monad-do-notation-exercises",
@@ -1217,7 +1217,7 @@
           "num": "4.5.",
           "title": "The IO Monad",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monads/The-IO-Monad/",
-          "contentHash": "9d062144bf9fc601",
+          "contentHash": "00be06a74d869531",
           "sections": [],
           "children": []
         },
@@ -1227,7 +1227,7 @@
           "num": "4.6.",
           "title": "Additional Conveniences",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monads/Additional-Conveniences/",
-          "contentHash": "e894e07fa0a0bdb0",
+          "contentHash": "e38d9e605e52d011",
           "sections": [
             {
               "id": "shared-argument-types",
@@ -1253,7 +1253,7 @@
           "num": "4.7.",
           "title": "Summary",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monads/Summary/",
-          "contentHash": "463bd174ad73dabc",
+          "contentHash": "09cb5b57cb4cf709",
           "sections": [
             {
               "id": "Functional-Programming-in-Lean--Monads--Summary--Encoding-Side-Effects",
@@ -1291,7 +1291,7 @@
       "num": "5.",
       "title": "Functors, Applicative Functors, and Monads",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Functors___-Applicative-Functors___-and-Monads/",
-      "contentHash": "9dcd915b45e452b0",
+      "contentHash": "7dc31fd1584ab03c",
       "sections": [],
       "children": [
         {
@@ -1300,7 +1300,7 @@
           "num": "5.1.",
           "title": "Structures and Inheritance",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Functors___-Applicative-Functors___-and-Monads/Structures-and-Inheritance/",
-          "contentHash": "6ed965e686b2750e",
+          "contentHash": "a541e347fa421e1b",
           "sections": [
             {
               "id": "multiple-structure-inheritance",
@@ -1326,7 +1326,7 @@
           "num": "5.2.",
           "title": "Applicative Functors",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Functors___-Applicative-Functors___-and-Monads/Applicative-Functors/",
-          "contentHash": "c79d64497eaafbcf",
+          "contentHash": "5aa77644e59cd946",
           "sections": [
             {
               "id": "validate",
@@ -1357,7 +1357,7 @@
           "num": "5.3.",
           "title": "The Applicative Contract",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Functors___-Applicative-Functors___-and-Monads/The-Applicative-Contract/",
-          "contentHash": "6667fa3702e71655",
+          "contentHash": "03e0012873a05548",
           "sections": [
             {
               "id": "applicatives-are-functors",
@@ -1383,7 +1383,7 @@
           "num": "5.4.",
           "title": "Alternatives",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Functors___-Applicative-Functors___-and-Monads/Alternatives/",
-          "contentHash": "562fa2a13f128002",
+          "contentHash": "16452f3f052f723d",
           "sections": [
             {
               "id": "alternative-recovery",
@@ -1414,7 +1414,7 @@
           "num": "5.5.",
           "title": "Universes",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Functors___-Applicative-Functors___-and-Monads/Universes/",
-          "contentHash": "aeb8f61cdfbf55ac",
+          "contentHash": "c03edfc5b4231860",
           "sections": [
             {
               "id": "inductive-type-universes",
@@ -1450,7 +1450,7 @@
           "num": "5.6.",
           "title": "The Complete Definitions",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Functors___-Applicative-Functors___-and-Monads/The-Complete-Definitions/",
-          "contentHash": "90ed952f3fd95ba1",
+          "contentHash": "912e09e25e628824",
           "sections": [
             {
               "id": "complete-functor-definition",
@@ -1481,7 +1481,7 @@
           "num": "5.7.",
           "title": "Summary",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Functors___-Applicative-Functors___-and-Monads/Summary/",
-          "contentHash": "1700e4c12ec7b89e",
+          "contentHash": "85c1b00a815015b9",
           "sections": [
             {
               "id": "Functional-Programming-in-Lean--Functors___-Applicative-Functors___-and-Monads--Summary--Type-Classes-and-Structures",
@@ -1514,7 +1514,7 @@
       "num": "6.",
       "title": "Monad Transformers",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monad-Transformers/",
-      "contentHash": "79fb9b8b0b36a243",
+      "contentHash": "bac79269ac8ba47f",
       "sections": [],
       "children": [
         {
@@ -1523,7 +1523,7 @@
           "num": "6.1.",
           "title": "Combining IO and Reader",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monad-Transformers/Combining-IO-and-Reader/",
-          "contentHash": "00fee7c5d5ba0542",
+          "contentHash": "74f447736df0a9b9",
           "sections": [
             {
               "id": "reader-io-implementation",
@@ -1564,7 +1564,7 @@
           "num": "6.2.",
           "title": "A Monad Construction Kit",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monad-Transformers/A-Monad-Construction-Kit/",
-          "contentHash": "66d116fd57eb3783",
+          "contentHash": "9222c81831f9ca26",
           "sections": [
             {
               "id": "OptionT",
@@ -1640,7 +1640,7 @@
           "num": "6.3.",
           "title": "Ordering Monad Transformers",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monad-Transformers/Ordering-Monad-Transformers/",
-          "contentHash": "6e0ef8832446a3b2",
+          "contentHash": "c993f926d5b15a15",
           "sections": [
             {
               "id": "commuting-monads",
@@ -1661,7 +1661,7 @@
           "num": "6.4.",
           "title": "More do Features",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monad-Transformers/More-do-Features/",
-          "contentHash": "936ec802c3d9348e",
+          "contentHash": "310c5d3c299c4fef",
           "sections": [
             {
               "id": "single-branched-if",
@@ -1717,7 +1717,7 @@
           "num": "6.5.",
           "title": "Additional Conveniences",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monad-Transformers/Additional-Conveniences/",
-          "contentHash": "9d83f7a3c4007660",
+          "contentHash": "4adcca848f6626dc",
           "sections": [
             {
               "id": "pipe-operators",
@@ -1743,7 +1743,7 @@
           "num": "6.6.",
           "title": "Summary",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Monad-Transformers/Summary/",
-          "contentHash": "6bf2ba5292beb88e",
+          "contentHash": "98761a3223692584",
           "sections": [
             {
               "id": "Functional-Programming-in-Lean--Monad-Transformers--Summary--Combining-Monads",
@@ -1776,7 +1776,7 @@
       "num": "7.",
       "title": "Programming with Dependent Types",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming-with-Dependent-Types/",
-      "contentHash": "ae5cf38149902f56",
+      "contentHash": "bc9abb3e7c5850a7",
       "sections": [],
       "children": [
         {
@@ -1785,7 +1785,7 @@
           "num": "7.1.",
           "title": "Indexed Families",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming-with-Dependent-Types/Indexed-Families/",
-          "contentHash": "a259f6bba3fb7c4d",
+          "contentHash": "3e6ef48adcb1a971",
           "sections": [
             {
               "id": "indexed-families-exercises",
@@ -1801,7 +1801,7 @@
           "num": "7.2.",
           "title": "The Universe Design Pattern",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming-with-Dependent-Types/The-Universe-Design-Pattern/",
-          "contentHash": "a1162544bce2805f",
+          "contentHash": "0572b73bb515fc43",
           "sections": [
             {
               "id": "type-classes-vs-universe-pattern",
@@ -1827,7 +1827,7 @@
           "num": "7.3.",
           "title": "Worked Example: Typed Queries",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming-with-Dependent-Types/Worked-Example___-Typed-Queries/",
-          "contentHash": "fbcb880647a3f919",
+          "contentHash": "523bf83efea196db",
           "sections": [
             {
               "id": "typed-query-data-universe",
@@ -1933,7 +1933,7 @@
           "num": "7.4.",
           "title": "Indices, Parameters, and Universe Levels",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming-with-Dependent-Types/Indices___-Parameters___-and-Universe-Levels/",
-          "contentHash": "dfa39c43fc4d3d6b",
+          "contentHash": "b122a9578ece6ab4",
           "sections": [],
           "children": []
         },
@@ -1943,7 +1943,7 @@
           "num": "7.5.",
           "title": "Pitfalls of Programming with Dependent Types",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming-with-Dependent-Types/Pitfalls-of-Programming-with-Dependent-Types/",
-          "contentHash": "cec0b1e6590d5e51",
+          "contentHash": "630ea7e478f2b952",
           "sections": [
             {
               "id": "definitional-equality",
@@ -1979,7 +1979,7 @@
           "num": "7.6.",
           "title": "Summary",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming-with-Dependent-Types/Summary/",
-          "contentHash": "6ac4246e9a7d2d09",
+          "contentHash": "960f6b6b79e056a1",
           "sections": [
             {
               "id": "Functional-Programming-in-Lean--Programming-with-Dependent-Types--Summary--Dependent-Types",
@@ -2012,7 +2012,7 @@
       "num": "",
       "title": "Interlude: Tactics, Induction, and Proofs",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Interlude___-Tactics___-Induction___-and-Proofs/",
-      "contentHash": "da908d919c860228",
+      "contentHash": "2dd786e9182a290f",
       "sections": [
         {
           "id": "proofs-and-uis",
@@ -2058,7 +2058,7 @@
       "num": "8.",
       "title": "Programming, Proving, and Performance",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming___-Proving___-and-Performance/",
-      "contentHash": "c353f899d374f498",
+      "contentHash": "d58f14fbdcadfdf9",
       "sections": [],
       "children": [
         {
@@ -2067,7 +2067,7 @@
           "num": "8.1.",
           "title": "Tail Recursion",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming___-Proving___-and-Performance/Tail-Recursion/",
-          "contentHash": "021b0250135aa469",
+          "contentHash": "410fa45b4c79597d",
           "sections": [
             {
               "id": "tail-positions",
@@ -2098,7 +2098,7 @@
           "num": "8.2.",
           "title": "Proving Equivalence",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming___-Proving___-and-Performance/Proving-Equivalence/",
-          "contentHash": "a4d4c5b14652c1cd",
+          "contentHash": "2568518f9a203d89",
           "sections": [
             {
               "id": "proving-sum-equal",
@@ -2139,7 +2139,7 @@
           "num": "8.3.",
           "title": "Arrays and Termination",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming___-Proving___-and-Performance/Arrays-and-Termination/",
-          "contentHash": "a5e8dd507f8bd83a",
+          "contentHash": "9df6cf106f6be716",
           "sections": [
             {
               "id": "inequality",
@@ -2175,7 +2175,7 @@
           "num": "8.4.",
           "title": "More Inequalities",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming___-Proving___-and-Performance/More-Inequalities/",
-          "contentHash": "c76bf490c24dcaa3",
+          "contentHash": "34e50ad4aba693bf",
           "sections": [
             {
               "id": "merge-sort",
@@ -2226,7 +2226,7 @@
           "num": "8.5.",
           "title": "Bounded Numbers",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming___-Proving___-and-Performance/Bounded-Numbers/",
-          "contentHash": "9d404b4dd7361d3e",
+          "contentHash": "83893b7053571ec2",
           "sections": [
             {
               "id": "Fin-exercises",
@@ -2242,7 +2242,7 @@
           "num": "8.6.",
           "title": "Insertion Sort and Array Mutation",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming___-Proving___-and-Performance/Insertion-Sort-and-Array-Mutation/",
-          "contentHash": "57d7db04ec455122",
+          "contentHash": "4edd4a98348faa69",
           "sections": [
             {
               "id": "inner-insertion-sort-loop",
@@ -2288,7 +2288,7 @@
           "num": "8.7.",
           "title": "Special Types",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming___-Proving___-and-Performance/Special-Types/",
-          "contentHash": "8c7f1e8b26e27c16",
+          "contentHash": "d65e84a5f2f44563",
           "sections": [
             {
               "id": "runtime-special-types-exercise",
@@ -2304,7 +2304,7 @@
           "num": "8.8.",
           "title": "Summary",
           "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Programming___-Proving___-and-Performance/Summary/",
-          "contentHash": "46ed3e1df0a2640f",
+          "contentHash": "e6c4a90e0a0341a7",
           "sections": [
             {
               "id": "Functional-Programming-in-Lean--Programming___-Proving___-and-Performance--Summary--Tail-Recursion",
@@ -2347,7 +2347,7 @@
       "num": "9.",
       "title": "Next Steps",
       "officialUrl": "https://lean-lang.org/functional_programming_in_lean/Next-Steps/",
-      "contentHash": "ae1e64833ed3fcc0",
+      "contentHash": "e08d2ee062d7dab7",
       "sections": [
         {
           "id": "learning-lean",
