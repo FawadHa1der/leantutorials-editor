@@ -341,7 +341,7 @@ export const DependentDialView: React.FC<DependentDialProps> = ({
                   attributeName="cx"
                   from="133"
                   to="202"
-                  dur="1.4s"
+                  dur="2.6s"
                   repeatCount="indefinite"
                 />
               </circle>

@@ -267,7 +267,7 @@ export const InductiveTreeView: React.FC<InductiveTreeProps> = ({
               {edgeFocused && !reducedMotion && (
                 <circle r="3.6" fill="var(--lad-accent)">
                   <animateMotion
-                    dur="1.5s"
+                    dur="2.7s"
                     repeatCount="indefinite"
                     path={pathD}
                   />
@@ -686,7 +686,7 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({
               {tripped && !reducedMotion && (
                 <circle r="3.6" fill="var(--lad-effect)">
                   <animateMotion
-                    dur="1.35s"
+                    dur="2.4s"
                     repeatCount="indefinite"
                     path={switchPath}
                   />
@@ -825,16 +825,16 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({
           {!reducedMotion && (
             <g aria-hidden="true">
               <circle cx="24" cy="-19" r="3" fill={onHappy ? "var(--lad-value)" : "var(--lad-effect)"} opacity="0.5">
-                <animate attributeName="cy" from="-18" to="-31" dur="1.6s" repeatCount="indefinite" />
-                <animate attributeName="cx" from="24" to="16" dur="1.6s" repeatCount="indefinite" />
-                <animate attributeName="r" from="2.5" to="5.5" dur="1.6s" repeatCount="indefinite" />
-                <animate attributeName="opacity" values="0.55;0.25;0" dur="1.6s" repeatCount="indefinite" />
+                <animate attributeName="cy" from="-18" to="-31" dur="2.8s" repeatCount="indefinite" />
+                <animate attributeName="cx" from="24" to="16" dur="2.8s" repeatCount="indefinite" />
+                <animate attributeName="r" from="2.5" to="5.5" dur="2.8s" repeatCount="indefinite" />
+                <animate attributeName="opacity" values="0.55;0.25;0" dur="2.8s" repeatCount="indefinite" />
               </circle>
               <circle cx="22" cy="-22" r="2.2" fill={onHappy ? "var(--lad-value)" : "var(--lad-effect)"} opacity="0.4">
-                <animate attributeName="cy" from="-18" to="-32" dur="1.6s" begin="0.8s" repeatCount="indefinite" />
-                <animate attributeName="cx" from="24" to="13" dur="1.6s" begin="0.8s" repeatCount="indefinite" />
-                <animate attributeName="r" from="2" to="5" dur="1.6s" begin="0.8s" repeatCount="indefinite" />
-                <animate attributeName="opacity" values="0.5;0.2;0" dur="1.6s" begin="0.8s" repeatCount="indefinite" />
+                <animate attributeName="cy" from="-18" to="-32" dur="2.8s" begin="1.4s" repeatCount="indefinite" />
+                <animate attributeName="cx" from="24" to="13" dur="2.8s" begin="1.4s" repeatCount="indefinite" />
+                <animate attributeName="r" from="2" to="5" dur="2.8s" begin="1.4s" repeatCount="indefinite" />
+                <animate attributeName="opacity" values="0.5;0.2;0" dur="2.8s" begin="1.4s" repeatCount="indefinite" />
               </circle>
             </g>
           )}
@@ -957,7 +957,7 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({
                     type="rotate"
                     from={`0 ${wx} 12`}
                     to={`360 ${wx} 12`}
-                    dur="1.15s"
+                    dur="2.1s"
                     repeatCount="indefinite"
                   />
                 )}
@@ -1173,7 +1173,7 @@ export const UniverseTowerView: React.FC<UniverseTowerProps> = ({
                   <animate
                     attributeName="stroke-opacity"
                     values="1;0.35;1"
-                    dur="1.2s"
+                    dur="2.4s"
                     repeatCount="indefinite"
                   />
                 )}

@@ -1826,13 +1826,13 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         assert.equal((await playPause.innerText()).trim(), "Play");
 
         const speeds: string[] = [(await speedBtn.innerText()).trim()];
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 4; i++) {
           await speedBtn.click();
           speeds.push((await speedBtn.innerText()).trim());
         }
         assert.deepEqual(
           speeds,
-          ["1x", "1.5x", "0.75x", "1x"],
+          ["1x", "1.5x", "0.5x", "0.75x", "1x"],
           `Unexpected speed cycle: ${JSON.stringify(speeds)}`,
         );
 

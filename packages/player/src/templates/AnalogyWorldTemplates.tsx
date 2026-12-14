@@ -453,7 +453,7 @@ export const BalanceScaleView: React.FC<WorldViewProps<BalanceScaleVisual>> = ({
                     <animate
                       attributeName="opacity"
                       values="0.35;1;0.35"
-                      dur="1.9s"
+                      dur="3.4s"
                       repeatCount="indefinite"
                     />
                   )}
@@ -465,7 +465,7 @@ export const BalanceScaleView: React.FC<WorldViewProps<BalanceScaleVisual>> = ({
                     <animate
                       attributeName="opacity"
                       values="1;0.35;1"
-                      dur="1.9s"
+                      dur="3.4s"
                       repeatCount="indefinite"
                     />
                   )}
@@ -828,12 +828,12 @@ export const VendingMachineView: React.FC<WorldViewProps<VendingMachineVisual>> 
           {/* 3 Indicator Lamps on Marquee */}
           <circle cx="52" cy="36" r="3" fill="var(--lad-value)">
             {!reducedMotion && (
-              <animate attributeName="opacity" values="1;0.35;1" dur="1.6s" repeatCount="indefinite" />
+              <animate attributeName="opacity" values="1;0.35;1" dur="2.8s" repeatCount="indefinite" />
             )}
           </circle>
           <circle cx="212" cy="36" r="3" fill="var(--lad-prop)">
             {!reducedMotion && (
-              <animate attributeName="opacity" values="0.35;1;0.35" dur="1.6s" repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0.35;1;0.35" dur="2.8s" repeatCount="indefinite" />
             )}
           </circle>
           <circle cx="222" cy="36" r="3" fill="var(--lad-proof)" />
@@ -861,7 +861,7 @@ export const VendingMachineView: React.FC<WorldViewProps<VendingMachineVisual>> 
                   type="rotate"
                   from="0 0 0"
                   to="360 0 0"
-                  dur="5.5s"
+                  dur="8.5s"
                   repeatCount="indefinite"
                 />
               )}
@@ -891,7 +891,7 @@ export const VendingMachineView: React.FC<WorldViewProps<VendingMachineVisual>> 
                   type="rotate"
                   from="360 0 0"
                   to="0 0 0"
-                  dur="3.8s"
+                  dur="6.0s"
                   repeatCount="indefinite"
                 />
               )}
@@ -1285,7 +1285,7 @@ export const BouncerGateView: React.FC<WorldViewProps<BouncerGateVisual>> = ({
               <animate
                 attributeName="opacity"
                 values="1;0.45;1"
-                dur={active.pass ? "1.6s" : "0.7s"}
+                dur={active.pass ? "2.8s" : "1.4s"}
                 repeatCount="indefinite"
               />
             )}
@@ -1314,13 +1314,13 @@ export const BouncerGateView: React.FC<WorldViewProps<BouncerGateVisual>> = ({
                 <animate
                   attributeName="y1"
                   values="68;156;68"
-                  dur="2.1s"
+                  dur="3.6s"
                   repeatCount="indefinite"
                 />
                 <animate
                   attributeName="y2"
                   values="68;156;68"
-                  dur="2.1s"
+                  dur="3.6s"
                   repeatCount="indefinite"
                 />
               </>
@@ -1458,12 +1458,12 @@ export const BouncerGateView: React.FC<WorldViewProps<BouncerGateVisual>> = ({
             <g fill="var(--lad-value)">
               <path d="M294 64 L296 69 L301 71 L296 73 L294 78 L292 73 L287 71 L292 69 Z">
                 {!reducedMotion && (
-                  <animate attributeName="opacity" values="0.3;1;0.3" dur="1.5s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="0.3;1;0.3" dur="2.8s" repeatCount="indefinite" />
                 )}
               </path>
               <path d="M352 68 L353.5 72 L357.5 73.5 L353.5 75 L352 79 L350.5 75 L346.5 73.5 L350.5 72 Z">
                 {!reducedMotion && (
-                  <animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="1;0.3;1" dur="2.8s" repeatCount="indefinite" />
                 )}
               </path>
             </g>
@@ -1798,7 +1798,7 @@ export const KitchenAssemblyView: React.FC<WorldViewProps<KitchenAssemblyVisual>
                   strokeLinecap="round"
                 >
                   {!reducedMotion && (
-                    <animate attributeName="opacity" values="0.35;1;0.35" dur="1.8s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="0.35;1;0.35" dur="3.0s" repeatCount="indefinite" />
                   )}
                 </path>
                 {/* Whisk handle */}
@@ -1909,7 +1909,7 @@ export const KitchenAssemblyView: React.FC<WorldViewProps<KitchenAssemblyVisual>
                               attributeName="stroke-dashoffset"
                               from="14"
                               to="0"
-                              dur="1.4s"
+                              dur="2.6s"
                               repeatCount="indefinite"
                             />
                           )}
@@ -2034,7 +2034,7 @@ export const KitchenAssemblyView: React.FC<WorldViewProps<KitchenAssemblyVisual>
                       attributeName="transform"
                       type="translate"
                       values="-4 0; 6 0; -4 0"
-                      dur="1.5s"
+                      dur="2.7s"
                       repeatCount="indefinite"
                     />
                   )}
@@ -2585,7 +2585,7 @@ export const RealWorldLedgerView: React.FC<WorldViewProps<RealWorldLedgerVisual>
                     ✎ In-place
                   </text>
                   {!reducedMotion && (
-                    <animate attributeName="opacity" values="0.75;1;0.75" dur="1.7s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="0.75;1;0.75" dur="3.0s" repeatCount="indefinite" />
                   )}
                 </g>
               )}
@@ -2785,7 +2785,7 @@ export const RealWorldLedgerView: React.FC<WorldViewProps<RealWorldLedgerVisual>
             <g transform="translate(190, 16)" fill="var(--lad-prop)">
               <path d="M0 -6 L1.5 -1.5 L6 0 L1.5 1.5 L0 6 L-1.5 1.5 L-6 0 L-1.5 -1.5 Z">
                 {!reducedMotion && (
-                  <animate attributeName="opacity" values="0.35;1;0.35" dur="2s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="0.35;1;0.35" dur="3.4s" repeatCount="indefinite" />
                 )}
               </path>
             </g>
@@ -3440,7 +3440,7 @@ export const ScopeCurtainView: React.FC<WorldViewProps<ScopeCurtainVisual>> = ({
                     {isHi && (
                       <circle cx={x + w - 10} cy="108" r="3.5" fill="var(--lad-prop)">
                         {!reducedMotion && (
-                          <animate attributeName="opacity" values="0.35;1;0.35" dur="1.4s" repeatCount="indefinite" />
+                          <animate attributeName="opacity" values="0.35;1;0.35" dur="2.8s" repeatCount="indefinite" />
                         )}
                       </circle>
                     )}

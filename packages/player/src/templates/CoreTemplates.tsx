@@ -155,14 +155,14 @@ const AnimatedFlowArrow: React.FC<{
               attributeName="cx"
               from="4"
               to="30"
-              dur="1.45s"
+              dur="2.6s"
               repeatCount="indefinite"
             />
             <animate
               attributeName="opacity"
               values="0;1;1;0"
               keyTimes="0;0.15;0.82;1"
-              dur="1.45s"
+              dur="2.6s"
               repeatCount="indefinite"
             />
           </circle>
