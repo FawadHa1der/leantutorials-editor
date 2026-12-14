@@ -524,13 +524,13 @@ export const PLAYER_WORLD_STYLES = /* css */ `
 /* ---------- 16. Balance Scale Specifics ---------- */
 .lad-scope .lad-bs-beam-g,
 .lad-scope .lad-bs-pan-g {
-  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 780ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lad-scope .lad-bs-stamp-pop {
   transform-box: fill-box;
   transform-origin: center;
-  animation: ladWorldStampPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ladWorldStampPop 540ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lad-scope .lad-world-pan-grid {
@@ -601,11 +601,11 @@ export const PLAYER_WORLD_STYLES = /* css */ `
 
 /* ---------- 17. Vending Machine Specifics ---------- */
 .lad-scope .lad-vm-prize-drop {
-  animation: ladWorldDrop 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ladWorldDrop 580ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lad-scope .lad-vm-coin-in {
-  animation: ladWorldCoinIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ladWorldCoinIn 460ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ---------- 18. Bouncer Gate Specifics ---------- */
@@ -642,23 +642,23 @@ export const PLAYER_WORLD_STYLES = /* css */ `
 }
 
 .lad-scope .lad-bg-arm-g {
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 660ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lad-scope .lad-bg-visitor-pass {
-  animation: ladWorldPassGlide 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ladWorldPassGlide 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lad-scope .lad-bg-visitor-bonk {
-  animation: ladBonk 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ladBonk 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lad-scope .lad-bg-card-bonk {
-  animation: ladBonk 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ladBonk 580ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lad-scope .lad-bg-card-pass {
-  animation: ladFitPop 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ladFitPop 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ---------- 19. Kitchen Assembly Specifics ---------- */
@@ -757,11 +757,11 @@ export const PLAYER_WORLD_STYLES = /* css */ `
 .lad-scope .lad-rwl-layer-g,
 .lad-scope .lad-rwl-pin,
 .lad-scope .lad-rwl-panel {
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease;
+  transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1), opacity 460ms ease;
 }
 
 .lad-scope .lad-rwl-slice-rect {
-  transition: x 240ms ease, width 240ms ease;
+  transition: x 400ms ease, width 400ms ease;
 }
 
 .lad-scope .lad-world-slice-box {
@@ -854,7 +854,7 @@ export const PLAYER_WORLD_STYLES = /* css */ `
 
 /* ---------- 21. Scope Curtain Specifics ---------- */
 .lad-scope .lad-sc-drape {
-  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 740ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lad-scope .lad-world-scope-panel {

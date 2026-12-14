@@ -148,6 +148,11 @@ export const PLAYER_STYLES = /* css */ `
   50% { transform: translateY(-3px); }
 }
 
+@keyframes ladStepProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lad-scope *, .lad-scope *::before, .lad-scope *::after {
     animation-duration: 0.01ms !important;
@@ -246,7 +251,7 @@ export const PLAYER_STYLES = /* css */ `
   justify-content: center;
   gap: 4px;
   cursor: pointer;
-  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
 }
 
 .lad-icon-btn:hover {
@@ -286,7 +291,7 @@ export const PLAYER_STYLES = /* css */ `
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: all 150ms ease;
+  transition: all 180ms ease;
 }
 
 .lad-persona-pill:hover {
@@ -323,7 +328,7 @@ export const PLAYER_STYLES = /* css */ `
 }
 
 .lad-step-anim {
-  animation: ladFadeUp 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ladFadeUp 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .lad-step-ribbon {
@@ -350,7 +355,10 @@ export const PLAYER_STYLES = /* css */ `
 
 .lad-step-ribbon-hint {
   font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--lad-ink-subtle);
+  white-space: nowrap;
 }
 
 .lad-code-bar {
@@ -391,7 +399,7 @@ export const PLAYER_STYLES = /* css */ `
   padding: 2px 8px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: all 180ms ease;
 }
 
 .lad-qed-mini-btn:hover {
@@ -403,36 +411,46 @@ export const PLAYER_STYLES = /* css */ `
 .lad-code-chip {
   font-family: var(--lad-font-mono);
   font-size: 12px;
-  line-height: 1.48;
+  line-height: 1.5;
   color: var(--lad-ink);
   background: transparent;
   border: none;
   border-radius: 0;
-  padding: 7px 11px;
+  padding: 8px 11px;
   white-space: pre-wrap;
   word-break: break-word;
   margin: 0;
 }
 
-/* ---------- Caption & Takeaway ---------- */
+/* ---------- Caption, Code & Takeaway ---------- */
 .lad-narrative {
-  padding: 13px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 13px;
   border-top: 1px solid var(--lad-border);
   background: var(--lad-surface);
 }
 
+.lad-step-story {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  animation: ladFadeUp 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .lad-caption {
-  margin: 0 0 9px;
-  padding-left: 10px;
+  margin: 0;
+  padding-left: 11px;
   border-left: 3px solid var(--lad-accent);
-  font-size: 14px;
-  line-height: 1.56;
+  font-size: 14.5px;
+  line-height: 1.64;
   color: var(--lad-ink);
 }
 
 .lad-caption code {
   font-family: var(--lad-font-mono);
-  font-size: 12px;
+  font-size: 12.5px;
   background: var(--lad-surface-2);
   padding: 1px 5px;
   border-radius: 4px;
@@ -444,12 +462,35 @@ export const PLAYER_STYLES = /* css */ `
   border-radius: 8px;
   background: var(--lad-surface-2);
   font-size: 12px;
-  line-height: 1.48;
+  line-height: 1.5;
   color: var(--lad-ink-muted);
 }
 
 .lad-takeaway strong {
   color: var(--lad-ink);
+}
+
+/* ---------- Calm Step Progress Bar ---------- */
+.lad-step-progress {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  background: var(--lad-surface-2);
+  overflow: hidden;
+}
+
+.lad-step-progress-fill {
+  height: 100%;
+  background: color-mix(in srgb, var(--lad-accent) 72%, transparent);
+  transform-origin: left center;
+  transition: width 320ms ease;
+}
+
+.lad-step-progress-fill.is-running {
+  width: 100%;
+  animation-name: ladStepProgress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
 }
 
 /* ---------- Playback Controls ---------- */
@@ -536,14 +577,14 @@ export const PLAYER_STYLES = /* css */ `
   border: 1.5px solid var(--role-bd);
   border-radius: 12px;
   padding: 9px 12px 11px;
-  transition: transform 220ms ease, opacity 220ms ease;
-  animation: ladPop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 340ms ease, opacity 340ms ease;
+  animation: ladPop 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .lad-tbox.is-highlight {
   transform: translateY(-2px);
   box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.13);
-  animation: ladPop 320ms cubic-bezier(0.22, 1, 0.36, 1) both, ladPulseRing 2.2s ease-in-out 2;
+  animation: ladPop 520ms cubic-bezier(0.22, 1, 0.36, 1) both, ladPulseRing 3.4s ease-in-out 2;
 }
 
 .lad-tbox.is-muted {
@@ -620,7 +661,7 @@ export const PLAYER_STYLES = /* css */ `
   font-family: var(--lad-font-mono);
   font-size: 12px;
   color: var(--lad-ink);
-  animation: ladPop 260ms ease both;
+  animation: ladPop 440ms ease both;
 }
 
 .lad-tbox-chip small {
@@ -724,7 +765,7 @@ export const PLAYER_STYLES = /* css */ `
 }
 
 .lad-gear-ico.is-spinning {
-  animation: ladSpin 4.5s linear infinite;
+  animation: ladSpin 7.5s linear infinite;
 }
 
 .lad-pipe-token {
@@ -734,7 +775,7 @@ export const PLAYER_STYLES = /* css */ `
   background: var(--role-bg);
   border: 1.5px solid var(--role-bd);
   text-align: center;
-  animation: ladTokenGlide 320ms ease both;
+  animation: ladTokenGlide 540ms ease both;
 }
 
 .lad-pipe-token.is-consumed {
@@ -744,7 +785,7 @@ export const PLAYER_STYLES = /* css */ `
 }
 
 .lad-pipe-token.is-emitted {
-  animation: ladPopOut 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ladPopOut 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
   box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.12);
 }
 
@@ -790,7 +831,7 @@ export const PLAYER_STYLES = /* css */ `
   background: var(--lad-surface);
   border: 1px solid var(--lad-border);
   text-align: center;
-  transition: all 200ms ease;
+  transition: all 340ms ease;
 }
 
 .lad-pipe-stage.is-active {
@@ -821,7 +862,7 @@ export const PLAYER_STYLES = /* css */ `
   stroke: var(--lad-ink-subtle);
   stroke-width: 2;
   stroke-dasharray: 4 4;
-  animation: ladDashFlow 0.9s linear infinite;
+  animation: ladDashFlow 1.8s linear infinite;
 }
 
 .lad-flow-line.is-active {
@@ -1818,13 +1859,13 @@ export const PLAYER_STYLES = /* css */ `
 .lad-sorter-slot.is-fit {
   border-color: var(--lad-value);
   background: color-mix(in srgb, var(--lad-value-bg) 55%, var(--lad-surface));
-  animation: ladFitPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ladFitPop 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lad-sorter-slot.is-bonk {
   border-color: var(--lad-effect);
   background: color-mix(in srgb, var(--lad-effect-bg) 55%, var(--lad-surface));
-  animation: ladBonk 380ms ease;
+  animation: ladBonk 600ms ease;
 }
 
 .lad-sorter-shape-svg {
@@ -2044,7 +2085,7 @@ export const PLAYER_STYLES = /* css */ `
 .lad-padlock-card.is-unlocked {
   border-color: var(--lad-value);
   background: color-mix(in srgb, var(--lad-value-bg) 52%, var(--lad-surface));
-  animation: ladFitPop 340ms ease;
+  animation: ladFitPop 560ms ease;
 }
 
 .lad-padlock-svg {
@@ -2253,7 +2294,7 @@ export const PLAYER_STYLES = /* css */ `
   justify-content: space-between;
   padding: 6px 4px;
   transform-origin: bottom right;
-  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, background 220ms ease;
+  transition: transform 580ms cubic-bezier(0.22, 1, 0.36, 1), border-color 320ms ease, background 320ms ease;
 }
 
 .lad-domino-tile.is-highlight {
@@ -3623,17 +3664,17 @@ export const PLAYER_STYLES = /* css */ `
 }
 
 .lad-scope .lad-ss-peg-motion.is-fit {
-  animation: ladSorterDropIn 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: ladSorterDropIn 960ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .lad-scope .lad-ss-peg-motion.is-bonk {
-  animation: ladSorterBonkRebound 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: ladSorterBonkRebound 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .lad-scope .lad-ss-sparkles,
 .lad-scope .lad-ss-bonk-sparks {
   transform-origin: 180px 88px;
-  animation: ladSorterSparkle 420ms ease both;
+  animation: ladSorterSparkle 680ms ease both;
 }
 
 /* Lock & Key mode-specific animated SVG stage */
@@ -3662,19 +3703,19 @@ export const PLAYER_STYLES = /* css */ `
 }
 
 .lad-scope .lad-lk-key-turn {
-  animation: ladKeySlideTurn 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: ladKeySlideTurn 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .lad-scope .lad-lk-key-reject {
-  animation: ladBonk 380ms ease;
+  animation: ladBonk 600ms ease;
 }
 
 .lad-scope .lad-lk-hammer-strike {
-  animation: ladHammerStrike 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: ladHammerStrike 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .lad-scope .lad-lk-gem-rise {
-  animation: ladPop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ladPop 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Adapter Socket illustrated wall outlet & sliding plug */
@@ -3769,15 +3810,15 @@ export const PLAYER_STYLES = /* css */ `
 }
 
 .lad-scope .lad-as-plug-motion.is-powered {
-  animation: ladPlugSlideIn 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: ladPlugSlideIn 740ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .lad-scope .lad-as-plug-motion.is-missing {
-  animation: ladPlugBounce 460ms ease forwards;
+  animation: ladPlugBounce 760ms ease forwards;
 }
 
 .lad-scope .lad-as-sparks {
-  animation: ladSorterSparkle 360ms ease both;
+  animation: ladSorterSparkle 600ms ease both;
 }
 
 /* Domino Chain illustrated arena + fluid 6-tile fit for 306px */
@@ -3885,7 +3926,7 @@ export const PLAYER_STYLES = /* css */ `
   display: flex;
   flex-direction: column;
   gap: 4px;
-  animation: ladFadeUp 180ms ease both;
+  animation: ladFadeUp 340ms ease both;
 }
 
 .lad-scope .lad-domino-inspect-head {
@@ -3948,7 +3989,7 @@ export const PLAYER_STYLES = /* css */ `
 
 .lad-scope .lad-dd-morph-pop {
   transform-origin: 279px 72px;
-  animation: ladPop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ladPop 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Rewrite Lens microscope rail SVG & tile-flip highlight */
@@ -3969,7 +4010,7 @@ export const PLAYER_STYLES = /* css */ `
 
 .lad-scope .lad-rw-focus.lad-rw-flip {
   display: inline-block;
-  animation: ladTileFlip 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ladTileFlip 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Memory Lab schematic SVG & clickable index buttons */

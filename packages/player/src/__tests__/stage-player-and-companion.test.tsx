@@ -14,7 +14,8 @@ import {
   AnalogyIconSvg,
   CompanionStage,
   PLAYER_STYLES,
-  StagePlayer
+  StagePlayer,
+  computeStepDurationMs
 } from "../index.js";
 import { PLAYER_WORLD_STYLES } from "../styles-worlds.js";
 
@@ -126,6 +127,8 @@ function makeSceneExplanation(params: {
   steps: Array<{
     id: string;
     caption?: string;
+    funTip?: string;
+    highlightCode?: string;
     durationMs?: number;
     stepBadge?: string;
     visual: VisualState;
@@ -141,6 +144,8 @@ function makeSceneExplanation(params: {
     items: Array<{
       id: string;
       caption?: string;
+      funTip?: string;
+      highlightCode?: string;
       durationMs?: number;
       stepBadge?: string;
       visual: VisualState;
@@ -151,6 +156,8 @@ function makeSceneExplanation(params: {
       caption: item.caption ?? `Step ${idx + 1} caption`,
       durationMs: item.durationMs ?? 1200,
       ...(item.stepBadge !== undefined ? { stepBadge: item.stepBadge } : {}),
+      ...(item.funTip !== undefined ? { funTip: item.funTip } : {}),
+      ...(item.highlightCode !== undefined ? { highlightCode: item.highlightCode } : {}),
       visual: item.visual
     }));
 
@@ -1185,10 +1192,106 @@ describe("Feature #17 — CompanionStage Dense Jump-Pill Strip, Container-Local 
     expect(PLAYER_STYLES.endsWith(PLAYER_WORLD_STYLES)).toBe(true);
     expect(PLAYER_STYLES).toContain(".lad-analogy-frame");
     expect(PLAYER_STYLES).toContain(".lad-world-btn");
+    expect(PLAYER_STYLES).toContain(".lad-step-progress");
     // Shadow DOM / COEP portability invariants
     expect(PLAYER_STYLES).not.toMatch(/:root\b/);
     expect(PLAYER_STYLES).not.toContain("[data-theme");
     expect(PLAYER_STYLES).not.toMatch(/url\s*\(/i);
     expect(PLAYER_STYLES).not.toMatch(/https?:\/\//i);
+  });
+
+  it("uses reading-aware slower pacing, supports 0.5x slow-mo speed, renders calm progress bar, and orders caption before Lean code", () => {
+    // 1. Pacing formula: short synthetic test fixtures stay crisp; real content steps dwell calmly
+    expect(computeStepDurationMs({ durationMs: 1200, caption: "Short" }, 1)).toBe(1200);
+    const shortReal = computeStepDurationMs(
+      { durationMs: 2800, caption: "Drop the shape into the matching slot." },
+      1
+    );
+    const wordyReal = computeStepDurationMs(
+      {
+        durationMs: 2800,
+        caption:
+          "Watch how Lean checks every branch exhaustively so no case is ever forgotten at runtime when matching inductive constructors.",
+        funTip:
+          "Think of it like a checklist where the plane cannot take off until every box is ticked."
+      },
+      1
+    );
+    expect(shortReal).toBeGreaterThanOrEqual(5200);
+    expect(wordyReal).toBeGreaterThan(shortReal);
+    expect(
+      computeStepDurationMs(
+        { durationMs: 2800, caption: "Calm reading step." },
+        0.5
+      )
+    ).toBeGreaterThanOrEqual(10400);
+
+    // 2. StagePlayer speed cycle includes 0.5x, progress bar animates while playing, and caption precedes code
+    const exp = makeSceneExplanation({
+      id: "calm-reading-order",
+      steps: [
+        {
+          id: "s1",
+          durationMs: 2800,
+          stepBadge: "1 · Picture first",
+          caption: "Plain English intuition comes right below the illustration.",
+          funTip: "Notice how calm the pace feels.",
+          highlightCode: "#check (42 : Nat)",
+          visual: BALANCE_STEP_1
+        },
+        {
+          id: "s2",
+          durationMs: 2800,
+          stepBadge: "2 · Code second",
+          caption: "Then you connect the picture to Lean 4 syntax.",
+          highlightCode: "example : 2 + 2 = 4 := rfl",
+          visual: BOUNCER_VISUAL
+        }
+      ]
+    });
+
+    const { container } = mount(
+      <StagePlayer
+        explanation={exp}
+        persona="beginner"
+        onPersonaChange={vi.fn()}
+        autoPlay={true}
+        onTryInQed64={vi.fn()}
+      />
+    );
+
+    const speedBtn = container.querySelector<HTMLButtonElement>('[data-testid="lad-speed-btn"]')!;
+    const seenSpeeds = [speedBtn.textContent];
+    for (let i = 0; i < 4; i++) {
+      clickEl(speedBtn);
+      seenSpeeds.push(speedBtn.textContent);
+    }
+    expect(seenSpeeds).toEqual(["1x", "1.5x", "0.5x", "0.75x", "1x"]);
+
+    // Progress bar runs while playing and stops when paused
+    const progressFill = () =>
+      container.querySelector<HTMLDivElement>(".lad-step-progress-fill")!;
+    expect(progressFill().classList.contains("is-running")).toBe(true);
+    clickEl(container.querySelector('[data-testid="lad-play-pause"]')!);
+    expect(progressFill().classList.contains("is-running")).toBe(false);
+
+    // DOM reading order: Visual canvas -> Plain-English caption -> In Lean 4 code bar -> Aha! Takeaway
+    const canvas = container.querySelector(".lad-canvas")!;
+    const caption = container.querySelector('[data-testid="lad-step-caption"]')!;
+    const codeBar = container.querySelector(".lad-code-bar")!;
+    const takeaway = container.querySelector(".lad-takeaway")!;
+    expect(
+      canvas.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeGreaterThan(0);
+    expect(
+      caption.compareDocumentPosition(codeBar) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeGreaterThan(0);
+    expect(
+      codeBar.compareDocumentPosition(takeaway) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeGreaterThan(0);
+
+    // Step dot tooltip shows stepBadge label
+    const firstDot = container.querySelector<HTMLButtonElement>(".lad-step-dot")!;
+    expect(firstDot.getAttribute("title")).toContain("1 · Picture first");
   });
 });

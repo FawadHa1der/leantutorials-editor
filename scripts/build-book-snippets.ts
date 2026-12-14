@@ -1,9 +1,7 @@
 import crypto from "node:crypto";
-import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import { JSDOM } from "jsdom";
 import {
   collectLeanCodeTargets,
@@ -15,8 +13,8 @@ import {
   type RunnableSnippetMeta,
   type SyncedBookPage
 } from "../packages/core/src/index.js";
+import { LeanTopLevelRunner } from "./lean-driver.js";
 
-const execFileAsync = promisify(execFile);
 const SYNCED_DIR = path.resolve(process.cwd(), "apps/web/public/synced-books");
 
 const LEAN_JSON_ESCAPE_SHIM = `-- Lean Core helper for Lean.Json.escape (no external import required)
@@ -40,15 +38,23 @@ const COMMAND_START_RE =
 
 const BUILTIN_IGNORE = new Set([
   "Nat", "Int", "Float", "String", "Char", "Bool", "Unit", "Empty", "Prop", "Type", "Sort",
-  "List", "Array", "Option", "Sum", "Prod", "IO", "Fin", "Subtype", "Sigma", "PSigma",
+  "List", "Array", "Option", "Sum", "Prod", "Except", "IO", "Fin", "Subtype", "Sigma", "PSigma",
   "PUnit", "ULift", "PLift", "Thunk", "ByteArray", "Subarray", "UInt8", "UInt16", "UInt32", "UInt64", "USize",
   "Eq", "Ne", "And", "Or", "Not", "Iff", "True", "False", "Exists", "Decidable", "DecidableEq",
   "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Neg", "HAdd", "HSub", "HMul", "HDiv", "HMod", "HPow", "HAppend", "Append",
   "BEq", "Ord", "LT", "LE", "Ordering", "Hashable", "Repr", "ToString", "Inhabited", "Nonempty", "OfNat",
-  "Pure", "Bind", "Seq", "SeqLeft", "SeqRight", "Alternative", "OrElse", "Zero",
-  "Id", "MonadState", "MonadReader", "MonadExcept", "MonadLift", "MonadLiftT", "MonadControl",
-  "MonadWithReader", "GetElem", "LawfulMonad", "LawfulFunctor", "Coe", "CoeDep", "CoeSort", "CoeFun",
-  "System", "Std", "Init", "FilePath", "Functor", "Applicative", "Monad"
+  "Pure", "Bind", "Seq", "SeqLeft", "SeqRight", "Alternative", "OrElse", "Zero", "One",
+  "Id", "OptionT", "ExceptT", "StateT", "ReaderT", "StateM", "ExceptM", "ReaderM", "ForM", "ForIn", "Stream",
+  "MonadState", "MonadStateOf", "MonadReader", "MonadReaderOf", "MonadExcept", "MonadExceptOf",
+  "MonadLift", "MonadLiftT", "MonadControl", "MonadWithReader", "GetElem", "LawfulMonad", "LawfulFunctor",
+  "Coe", "CoeDep", "CoeSort", "CoeFun", "Functor", "Applicative", "Monad",
+  "Quot", "Quotient", "Setoid", "propext", "id", "guard", "modify",
+  "System", "Std", "Init", "FilePath"
+]);
+
+const GENERIC_METHOD_IGNORE = new Set([
+  "mk", "one", "zero", "name", "get", "set", "run", "map", "pure", "bind",
+  "seq", "orElse", "size", "length", "toString", "val", "fst", "snd", "isSome", "isNone"
 ]);
 
 const LEAN_ERR_LINE_RE = /:(\d+):\d+: (error|warning)(?:\([^)]*\))?:(.*)/;
@@ -95,6 +101,8 @@ interface CatalogDecl {
   setupCode: string;
   setupInfo: DeclInfo;
   isSynthetic?: boolean;
+  /** True when elaborating this declaration at top-level collides with Lean 4.36 Init. */
+  collidesWithInit?: boolean;
 }
 
 interface CheckResult {
@@ -354,252 +362,45 @@ function splitTopLevelDecls(code: string): string[] {
   return units.length > 0 ? units : [code.trim()];
 }
 
-async function execLean(file: string): Promise<{ ok: boolean; out: string }> {
-  try {
-    const { stdout, stderr } = await execFileAsync("lean", ["-DmaxErrors=10000", file], {
-      maxBuffer: 40 * 1024 * 1024,
-      timeout: 90000
-    });
-    return { ok: true, out: `${stdout}\n${stderr}` };
-  } catch (err: unknown) {
-    const e = err as { stdout?: string; stderr?: string; message?: string };
-    return { ok: false, out: `${e.stdout ?? ""}\n${e.stderr ?? e.message ?? ""}` };
-  }
-}
-
-async function runPool<T, R>(
-  items: T[],
-  concurrency: number,
-  fn: (item: T, idx: number) => Promise<R>
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, Math.max(1, items.length)) }, async () => {
-      while (next < items.length) {
-        const i = next++;
-        results[i] = await fn(items[i]!, i);
-      }
-    })
-  );
-  return results;
-}
-
-const BUILTIN_EXT_METHOD_RE =
-  /^\s*(?:(?:private|protected|partial|noncomputable|unsafe|local|scoped|@\[[^\]]+\])\s+)*(?:def|abbrev|theorem|lemma)\s+(?:Nat|Int|Float|String|Char|Bool|List|Array|Option|Sum|Prod|Except|IO|Fin|Lean)\./m;
-
-function mustRunTopLevel(code: string): boolean {
-  return (
-    /^\s*import\s+/m.test(code) ||
-    !isBalancedScopes(code) ||
-    /\b_root_\./.test(code) ||
-    /^\s*private\s+/m.test(code) ||
-    BUILTIN_EXT_METHOD_RE.test(code)
-  );
-}
-
-function mayLeakGlobally(code: string): boolean {
-  return /^\s*(?:(?:@\[[^\]]+\]\s*)?instance\b|deriving\s+instance\b|infix|infixl|infixr|prefix|postfix|notation|macro|syntax|elab|attribute|declare_syntax_cat|local\s+attribute|scoped\s+attribute|set_option\s+pp\.|open\s+scoped)/m.test(
-    code
-  );
-}
-
 async function checkBatch(
-  tmpDir: string,
+  runner: LeanTopLevelRunner,
   entries: Array<{ key: string; code: string }>,
-  extraHeader = "",
-  chunkSize = 60
+  extraHeader = ""
 ): Promise<Map<string, CheckResult>> {
-  const cleanBatch: Array<{ key: string; code: string }> = [];
-  const globalBatch: Array<{ key: string; code: string }> = [];
-  const solo: Array<{ key: string; code: string }> = [];
-
-  for (const e of entries) {
-    if (mustRunTopLevel(e.code)) {
-      solo.push(e);
-    } else if (mayLeakGlobally(e.code)) {
-      globalBatch.push(e);
-    } else {
-      cleanBatch.push(e);
-    }
-  }
-
+  const report = await runner.checkBatch(
+    entries.map((e) => ({ id: e.key, code: e.code })),
+    { extraHeader }
+  );
   const results = new Map<string, CheckResult>();
-  const chunks: Array<{ items: Array<{ key: string; code: string }>; isGlobal: boolean }> = [];
-  for (let i = 0; i < cleanBatch.length; i += chunkSize) {
-    chunks.push({ items: cleanBatch.slice(i, i + chunkSize), isGlobal: false });
+  for (const e of entries) {
+    const out = report.results.get(e.key);
+    results.set(e.key, {
+      ok: Boolean(out?.ok),
+      errs: out?.errors ?? []
+    });
   }
-  for (let i = 0; i < globalBatch.length; i += 14) {
-    chunks.push({ items: globalBatch.slice(i, i + 14), isGlobal: true });
-  }
-
-  const concurrency = Math.max(2, Math.min(4, os.cpus().length));
-
-  await runPool(chunks, concurrency, async ({ items: chunk, isGlobal }, ci) => {
-    let lineNo = 1;
-    const parts: string[] = [];
-    const ranges: Array<{ e: { key: string; code: string }; start: number; end: number }> = [];
-
-    for (let j = 0; j < chunk.length; j++) {
-      const e = chunk[j]!;
-      const start = lineNo;
-      const ns = `LAD_B_${ci}_${j}`;
-      const body = extraHeader ? `${extraHeader}\n${e.code}` : e.code;
-      const block = `namespace ${ns}\n${body}\nend ${ns}\n`;
-      parts.push(block);
-      const numLines = block.split("\n").length;
-      ranges.push({ e, start, end: start + numLines });
-      lineNo += numLines;
-    }
-
-    const file = path.join(tmpDir, `batch_${ci}_${Math.random().toString(36).slice(2)}.lean`);
-    await fs.writeFile(file, parts.join("\n"), "utf8");
-    const r = await execLean(file);
-    await fs.unlink(file).catch(() => {});
-
-    if (r.ok) {
-      for (const rg of ranges) {
-        results.set(rg.e.key, { ok: true, errs: [] });
-      }
-      return;
-    }
-
-    const errByLine = new Map<number, string[]>();
-    let curLine: number | null = null;
-    for (const line of r.out.split("\n")) {
-      const m = line.match(LEAN_ERR_LINE_RE);
-      if (m) {
-        if (m[2] === "error") {
-          curLine = Number(m[1]);
-          const arr = errByLine.get(curLine) ?? [];
-          arr.push(line);
-          errByLine.set(curLine, arr);
-        } else {
-          curLine = null;
-        }
-      } else if (curLine !== null && line.trim()) {
-        const arr = errByLine.get(curLine)!;
-        arr[arr.length - 1] += `\n${line}`;
-      }
-    }
-
-    for (const rg of ranges) {
-      const errs: string[] = [];
-      for (const [ln, msgs] of errByLine.entries()) {
-        if (ln >= rg.start && ln <= rg.end) errs.push(...msgs);
-      }
-      const errJoined = errs.join("\n");
-      if (errs.length === 0 && !/maximum number of errors/.test(r.out)) {
-        results.set(rg.e.key, { ok: true, errs: [] });
-      } else if (
-        errs.length === 0 ||
-        (isGlobal &&
-          (rg.e.code.includes("#guard_msgs") ||
-            (!/unknown (?:identifier|constant|namespace) `|expected command|unexpected token/i.test(
-              errJoined
-            ) &&
-              /(has already been declared|Ambiguous term|overloaded|expected to be|did not match)/i.test(
-                errJoined
-              ))))
-      ) {
-        // Cross-snippet global table interference (e.g. duplicate instance/notation/#guard_msgs) -> recheck solo!
-        solo.push(rg.e);
-      } else {
-        results.set(rg.e.key, { ok: false, errs });
-      }
-    }
-  });
-
-  await runPool(solo, concurrency, async (e, si) => {
-    const file = path.join(tmpDir, `solo_${si}_${Math.random().toString(36).slice(2)}.lean`);
-    const body = extraHeader ? `${extraHeader}\n${e.code}\n` : `${e.code}\n`;
-    await fs.writeFile(file, body, "utf8");
-    const r = await execLean(file);
-    await fs.unlink(file).catch(() => {});
-    results.set(e.key, { ok: r.ok, errs: r.ok ? [] : [r.out.trim()] });
-  });
-
   return results;
 }
 
 /**
- * Strict final verification with recursive binary-splitting: asserts EVERY
- * single verified snippet compiles cleanly with exit code 0 and zero external
- * imports, without wasting time re-checking passing neighbors one-by-one.
+ * Strict true top-level (`_root_`) verification via LeanTopLevelRunner:
+ * asserts EVERY verified snippet compiles cleanly at top level with exit 0
+ * and zero external imports (exact QED64 Lean 4.36 Init parity!).
  */
 async function strictVerifyAll(
-  tmpDir: string,
+  runner: LeanTopLevelRunner,
   entries: Array<{ key: string; code: string }>
 ): Promise<Set<string>> {
+  const clean = entries.filter((e) => !hasDisallowedImport(e.code));
+  const report = await runner.checkBatch(
+    clean.map((e) => ({ id: e.key, code: e.code }))
+  );
   const verified = new Set<string>();
-  const batchable: Array<{ key: string; code: string }> = [];
-  const solo: Array<{ key: string; code: string }> = [];
-
-  for (const e of entries) {
-    if (hasDisallowedImport(e.code)) continue;
-    if (!mustRunTopLevel(e.code) && !mayLeakGlobally(e.code)) batchable.push(e);
-    else solo.push(e);
-  }
-
-  async function verifyChunkBinary(
-    chunk: Array<{ key: string; code: string }>,
-    tag: string
-  ): Promise<void> {
-    if (chunk.length === 0) return;
-    if (chunk.length === 1) {
-      const e = chunk[0]!;
-      const file = path.join(tmpDir, `strict1_${tag}_${Math.random().toString(36).slice(2)}.lean`);
-      await fs.writeFile(file, `${e.code}\n`, "utf8");
-      const r = await execLean(file);
-      await fs.unlink(file).catch(() => {});
-      if (r.ok) verified.add(e.key);
-      return;
+  for (const e of clean) {
+    if (report.results.get(e.key)?.ok) {
+      verified.add(e.key);
     }
-    const content = chunk
-      .map((e, j) => `namespace LAD_V_${tag}_${j}\n${e.code}\nend LAD_V_${tag}_${j}\n`)
-      .join("\n");
-    const file = path.join(tmpDir, `strict_${tag}_${Math.random().toString(36).slice(2)}.lean`);
-    await fs.writeFile(file, content, "utf8");
-    const r = await execLean(file);
-    await fs.unlink(file).catch(() => {});
-    if (r.ok) {
-      for (const e of chunk) verified.add(e.key);
-      return;
-    }
-    const mid = Math.floor(chunk.length / 2);
-    await verifyChunkBinary(chunk.slice(0, mid), `${tag}L`);
-    await verifyChunkBinary(chunk.slice(mid), `${tag}R`);
   }
-
-  const concurrency = Math.max(2, Math.min(4, os.cpus().length));
-  const chunks: Array<Array<{ key: string; code: string }>> = [];
-  for (let i = 0; i < batchable.length; i += 70) {
-    chunks.push(batchable.slice(i, i + 70));
-  }
-
-  await runPool(chunks, concurrency, async (chunk, ci) => {
-    await verifyChunkBinary(chunk, String(ci));
-  });
-
-  const soloBalanced = solo.filter((e) => !mustRunTopLevel(e.code));
-  const soloTopLevel = solo.filter((e) => mustRunTopLevel(e.code));
-  const soloChunks: Array<Array<{ key: string; code: string }>> = [];
-  for (let i = 0; i < soloBalanced.length; i += 12) {
-    soloChunks.push(soloBalanced.slice(i, i + 12));
-  }
-
-  await runPool(soloChunks, concurrency, async (chunk, ci) => {
-    await verifyChunkBinary(chunk, `G${ci}`);
-  });
-
-  await runPool(soloTopLevel, concurrency, async (e, si) => {
-    const file = path.join(tmpDir, `strict_u_${si}_${Math.random().toString(36).slice(2)}.lean`);
-    await fs.writeFile(file, `${e.code}\n`, "utf8");
-    const r = await execLean(file);
-    await fs.unlink(file).catch(() => {});
-    if (r.ok) verified.add(e.key);
-  });
-
   return verified;
 }
 
@@ -634,9 +435,15 @@ function parseMissingNeeds(errTextRaw: string, probeErrTextRaw = "") {
       if (parts.length > 2) {
         idents.add(parts.slice(0, -1).join("."));
       }
-      // Track tail as potential dot-notation method (e.g. fourAndThree.modifyBoth -> modifyBoth)
+      // Track tail as potential dot-notation method ONLY when receiver is a lowercase variable
+      // (e.g. `fourAndThree.modifyBoth`, NOT capitalized `Pos.one` or `Point.mk`!)
       const tail = parts[parts.length - 1];
-      if (tail && /^[a-z]/.test(tail)) {
+      if (
+        tail &&
+        /^[a-z]/.test(tail) &&
+        /^[a-z]/.test(parts[0]!) &&
+        !GENERIC_METHOD_IGNORE.has(tail)
+      ) {
         methods.add(tail);
       }
     }
@@ -674,7 +481,9 @@ function parseMissingNeeds(errTextRaw: string, probeErrTextRaw = "") {
     const fieldName = m[1]!;
     const full = m[2]!;
     idents.add(full);
-    methods.add(fieldName);
+    if (!GENERIC_METHOD_IGNORE.has(fieldName)) {
+      methods.add(fieldName);
+    }
     const parent = full.split(".").slice(0, -1).join(".");
     if (parent && !BUILTIN_IGNORE.has(parent)) idents.add(parent);
   }
@@ -739,11 +548,19 @@ function parseMissingNeeds(errTextRaw: string, probeErrTextRaw = "") {
     }
   }
   for (const m of errText.matchAll(
-    /Could not synthesize a `ToExpr`, `Repr`, or `ToString` instance for type\s*\n\s*([A-Za-z_][A-Za-z0-9_.']*)/gi
+    /Could not synthesize a `ToExpr`, `Repr`, or `ToString` instance for type\s*\n\s*([^\n]+)/gi
   )) {
-    wantsReprFor.add(m[1]!);
-    instances.push({ cls: "Repr", typeHint: m[1]! });
-    instances.push({ cls: "ToString", typeHint: m[1]! });
+    const typeLine = m[1]!.trim();
+    const typeIds = Array.from(typeLine.matchAll(/\b([A-Z][A-Za-z0-9_.']*)\b/g)).map(
+      (x) => x[1]!
+    );
+    const nonBuiltins = typeIds.filter((t) => !BUILTIN_IGNORE.has(t));
+    const targets = nonBuiltins.length > 0 ? nonBuiltins : typeIds.slice(0, 1);
+    for (const ty of targets) {
+      wantsReprFor.add(ty);
+      instances.push({ cls: "Repr", typeHint: ty });
+      instances.push({ cls: "ToString", typeHint: ty });
+    }
   }
   if (/expected command/.test(errText)) wantsCommand = true;
 
@@ -786,9 +603,10 @@ function findDeclForIdent(
   target: BookBlock,
   ident: string,
   alreadyOrders: Set<number>,
-  requiredCtors: Set<string>
+  requiredCtors: Set<string>,
+  allowColliding = false
 ): CatalogDecl | null {
-  if (BUILTIN_IGNORE.has(ident)) return null;
+  if (!allowColliding && BUILTIN_IGNORE.has(ident)) return null;
 
   // Never pull a second conflicting definition of `ident` (e.g. `structure Pos` when `inductive Pos` is already included!)
   for (const d of catalog) {
@@ -806,16 +624,20 @@ function findDeclForIdent(
   }
 
   const candidates: Array<{ d: CatalogDecl; score: number }> = [];
+  const isQualified = ident.includes(".");
 
   for (const d of catalog) {
     if (d.sourceBlockOrder === target.order || alreadyOrders.has(d.order)) continue;
+    if (!allowColliding && d.collidesWithInit) continue;
     if (collidesWithTarget(d, target)) continue;
 
     let matchType = 0;
     if (d.setupInfo.defines.has(ident)) matchType = 4;
     else if (d.setupInfo.ctors.has(ident)) matchType = 3;
-    else if (d.setupInfo.fields.has(ident)) matchType = 2;
-    else if (d.setupInfo.shortDefines.has(ident)) matchType = 1;
+    else if (isQualified && d.setupInfo.fields.has(ident)) matchType = 2;
+    else if (!isQualified && !GENERIC_METHOD_IGNORE.has(ident) && d.setupInfo.shortDefines.has(ident)) {
+      matchType = 1;
+    }
     if (matchType === 0) continue;
 
     // Constructor compatibility bonus: if target needs Pos.one, strongly prefer inductive Pos over structure Pos!
@@ -848,11 +670,14 @@ function findDeclForMethod(
   catalog: CatalogDecl[],
   target: BookBlock,
   methodName: string,
-  alreadyOrders: Set<number>
+  alreadyOrders: Set<number>,
+  allowColliding = false
 ): CatalogDecl | null {
+  if (GENERIC_METHOD_IGNORE.has(methodName)) return null;
   const candidates: Array<{ d: CatalogDecl; score: number }> = [];
   for (const d of catalog) {
     if (d.sourceBlockOrder === target.order || alreadyOrders.has(d.order)) continue;
+    if (!allowColliding && d.collidesWithInit) continue;
     if (collidesWithTarget(d, target)) continue;
     if (!d.setupInfo.methods.has(methodName)) continue;
     candidates.push({ d, score: proximityScore(d, target) });
@@ -866,14 +691,16 @@ function findDeclForInstance(
   target: BookBlock,
   cls: string,
   typeHint: string,
-  alreadyOrders: Set<number>
+  alreadyOrders: Set<number>,
+  allowColliding = false
 ): CatalogDecl | null {
   const candidates: Array<{ d: CatalogDecl; score: number }> = [];
   for (const d of catalog) {
     if (d.sourceBlockOrder === target.order || alreadyOrders.has(d.order)) continue;
+    if (!allowColliding && d.collidesWithInit) continue;
     if (collidesWithTarget(d, target)) continue;
 
-    let matched = false;
+    let matchBonus = -1;
     for (const inst of d.setupInfo.instances) {
       if (inst.cls === cls || inst.cls.endsWith(`.${cls}`)) {
         if (
@@ -881,23 +708,31 @@ function findDeclForInstance(
           inst.typeIds.some((t) => t === typeHint || t.endsWith(`.${typeHint}`)) ||
           inst.args.includes(typeHint)
         ) {
-          matched = true;
-          break;
+          // If the requested type is a built-in (e.g. `Nat` in `HPlus Nat Nat ?m`),
+          // penalize instances that drag in unrelated custom types (like `HPlus Nat Pos Pos`).
+          const extraCustomTypes =
+            typeHint && BUILTIN_IGNORE.has(typeHint)
+              ? inst.typeIds.filter((t) => t !== typeHint && !BUILTIN_IGNORE.has(t)).length
+              : 0;
+          matchBonus = Math.max(matchBonus, extraCustomTypes === 0 ? 50000 : 10000);
+        } else if (inst.typeIds.length === 0) {
+          // Polymorphic instance (e.g. `instance [Add α] : HPlus α α α`) applies to any type!
+          matchBonus = Math.max(matchBonus, BUILTIN_IGNORE.has(typeHint) ? 40000 : 5000);
         }
       }
     }
     if (
-      !matched &&
+      matchBonus < 0 &&
       cls === "Repr" &&
       d.setupInfo.hasDerivingRepr &&
       typeHint &&
       d.setupInfo.defines.has(typeHint)
     ) {
-      matched = true;
+      matchBonus = 30000;
     }
-    if (!matched) continue;
+    if (matchBonus < 0) continue;
 
-    candidates.push({ d, score: proximityScore(d, target) });
+    candidates.push({ d, score: matchBonus + proximityScore(d, target) });
   }
   candidates.sort((a, b) => b.score - a.score);
   return candidates[0]?.d ?? null;
@@ -906,36 +741,40 @@ function findDeclForInstance(
 function findSamePageShadowedOrOperatorDecls(
   catalog: CatalogDecl[],
   target: BookBlock,
-  alreadyOrders: Set<number>
+  alreadyOrders: Set<number>,
+  allowColliding = false
 ): CatalogDecl[] {
   const hits: CatalogDecl[] = [];
-  // Tokenize target code (identifiers + custom operators)
   const tokens = new Set(
     Array.from(target.rawCode.matchAll(/[A-Za-z_][A-Za-z0-9_.']*/g)).map((m) => m[0]!)
   );
-  // Check earlier declarations on the SAME page (closest first)
   const pageDecls = catalog
     .filter(
       (d) =>
         d.pageIdx === target.pageIdx &&
         d.order < target.order &&
         !alreadyOrders.has(d.order) &&
+        (allowColliding || !d.collidesWithInit) &&
         !collidesWithTarget(d, target)
     )
     .sort((a, b) => b.order - a.order);
 
   for (const d of pageDecls) {
-    // Match custom operators like ~~>
     for (const op of d.setupInfo.operators) {
       if (target.rawCode.includes(op)) {
         hits.push(d);
         break;
       }
     }
-    // Match shadowed Init / local definitions referenced directly in target code
     for (const name of d.setupInfo.primaryNames) {
       const short = name.split(".").pop()!;
-      if (tokens.has(name) || tokens.has(short)) {
+      if (
+        (!allowColliding && BUILTIN_IGNORE.has(short)) ||
+        (name !== short && GENERIC_METHOD_IGNORE.has(short))
+      ) {
+        continue;
+      }
+      if (tokens.has(name) || (name !== short && tokens.has(short))) {
         if (!hits.includes(d)) hits.push(d);
         break;
       }
@@ -943,7 +782,6 @@ function findSamePageShadowedOrOperatorDecls(
     if (hits.length >= 3) break;
   }
 
-  // Also check same-chapter shadowed types like Except/State/Reader/Pos/PPoint/NonEmptyList/Monoid/Validate/FastPos/MyList
   if (hits.length === 0) {
     const chapDecls = catalog
       .filter(
@@ -951,11 +789,13 @@ function findSamePageShadowedOrOperatorDecls(
           d.chapter === target.chapter &&
           d.order < target.order &&
           !alreadyOrders.has(d.order) &&
+          (allowColliding || !d.collidesWithInit) &&
           !collidesWithTarget(d, target)
       )
       .sort((a, b) => b.order - a.order);
     for (const d of chapDecls) {
       for (const name of d.setupInfo.primaryNames) {
+        if (!allowColliding && BUILTIN_IGNORE.has(name)) continue;
         if (tokens.has(name) && /^[A-Z]/.test(name)) {
           hits.push(d);
           break;
@@ -966,6 +806,149 @@ function findSamePageShadowedOrOperatorDecls(
   }
 
   return hits;
+}
+
+/**
+ * Topologically orders deduplicated prelude declarations so that classes,
+ * types, and helper defs always appear BEFORE instances, theorems, and callers
+ * that reference them — even when a later book block re-prints or upgrades a
+ * declaration (e.g. `class HPlus ... (γ : outParam Type)` after `instance : HPlus ...`,
+ * or re-printed `def Tail.sumHelper` after `theorem non_tail_sum_eq_helper_accum`).
+ */
+function topoSortDecls(decls: CatalogDecl[]): CatalogDecl[] {
+  const n = decls.length;
+  if (n <= 1) return decls;
+
+  const tokenSets = decls.map(
+    (d) =>
+      new Set(
+        Array.from(d.setupCode.matchAll(/[A-Za-z_][A-Za-z0-9_.']*/g)).map((m) => m[0]!)
+      )
+  );
+  const adj: Set<number>[] = Array.from({ length: n }, () => new Set<number>());
+  const indeg = new Array<number>(n).fill(0);
+
+  const addEdge = (from: number, to: number) => {
+    if (from === to || adj[from]!.has(to)) return;
+    adj[from]!.add(to);
+    indeg[to]!++;
+  };
+
+  const OPERATOR_INSTANCE_CLASSES = new Set([
+    "Add", "HAdd", "Sub", "HSub", "Mul", "HMul", "Div", "HDiv", "Mod", "HMod",
+    "Pow", "HPow", "Append", "HAppend", "OfNat", "HPlus", "Plus"
+  ]);
+
+  for (let i = 0; i < n; i++) {
+    const di = decls[i]!;
+    const definedNames = new Set<string>([
+      ...di.setupInfo.primaryNames,
+      ...di.setupInfo.defines
+    ]);
+    for (let j = 0; j < n; j++) {
+      if (i === j) continue;
+      const dj = decls[j]!;
+      const toksJ = tokenSets[j]!;
+      let jUsesI = false;
+      for (const name of definedNames) {
+        if (toksJ.has(name)) {
+          jUsesI = true;
+          break;
+        }
+      }
+      // Dot-notation method usage: e.g. `x.toNat` or `xs.union` depends on `def Pos.toNat` / `def Many.union`
+      if (!jUsesI && di.setupInfo.methods.size > 0) {
+        for (const [mName, quals] of di.setupInfo.methods.entries()) {
+          if (dj.setupCode.includes(`.${mName}`)) {
+            const parentMatch = quals.some((q) => {
+              const parent = q.split(".")[0];
+              return parent && toksJ.has(parent);
+            });
+            if (parentMatch) {
+              jUsesI = true;
+              break;
+            }
+          }
+        }
+      }
+      if (!jUsesI) {
+        for (const inst of dj.setupInfo.instances) {
+          if (
+            definedNames.has(inst.cls) ||
+            inst.typeIds.some((t) => definedNames.has(t))
+          ) {
+            jUsesI = true;
+            break;
+          }
+        }
+      }
+      if (!jUsesI && di.setupInfo.operators.size > 0) {
+        for (const op of di.setupInfo.operators) {
+          if (dj.setupCode.includes(op)) {
+            jUsesI = true;
+            break;
+          }
+        }
+      }
+      if (jUsesI) {
+        addEdge(i, j);
+      }
+    }
+  }
+
+  // Operator / literal instances (e.g. `instance : Add Pos` used via `+` in `def Pos.mul`)
+  // should precede defs/theorems that reference the same custom type, as long as that
+  // consumer is not itself a dependency of the instance (like `def Pos.plus` or `def Pos.toNat`).
+  for (let i = 0; i < n; i++) {
+    const di = decls[i]!;
+    const opInsts = di.setupInfo.instances.filter((inst) =>
+      OPERATOR_INSTANCE_CLASSES.has(inst.cls)
+    );
+    if (opInsts.length === 0) continue;
+    for (let j = 0; j < n; j++) {
+      if (i === j || adj[j]!.has(i)) continue;
+      const dj = decls[j]!;
+      if (dj.setupInfo.isInductive || dj.setupInfo.isStructure || dj.setupInfo.instances.length > 0) {
+        continue;
+      }
+      const toksJ = tokenSets[j]!;
+      const sharesType = opInsts.some((inst) =>
+        inst.typeIds.some((t) => !BUILTIN_IGNORE.has(t) && toksJ.has(t))
+      );
+      if (sharesType) {
+        addEdge(i, j);
+      }
+    }
+  }
+
+  const placed = new Array<boolean>(n).fill(false);
+  const result: CatalogDecl[] = [];
+
+  for (let step = 0; step < n; step++) {
+    let pick = -1;
+    for (let i = 0; i < n; i++) {
+      if (!placed[i] && indeg[i] === 0) {
+        if (pick === -1 || decls[i]!.order < decls[pick]!.order) {
+          pick = i;
+        }
+      }
+    }
+    if (pick === -1) {
+      // Break mutual/cyclic dependency by earliest original order
+      for (let i = 0; i < n; i++) {
+        if (!placed[i] && (pick === -1 || decls[i]!.order < decls[pick]!.order)) {
+          pick = i;
+        }
+      }
+    }
+    placed[pick] = true;
+    result.push(decls[pick]!);
+    for (const nxt of adj[pick]!) {
+      indeg[nxt]!--;
+    }
+  }
+
+  return result;
 }
 
 interface ResolveState {
@@ -997,14 +980,14 @@ function assembleSnippetCode(
     .sort((a, b) => a.order - b.order);
 
   // Deduplicate declarations defining the exact same primary name, keeping constructor-compatible / latest one
-  const deduped: CatalogDecl[] = [];
+  const dedupedRaw: CatalogDecl[] = [];
   const primaryIdx = new Map<string, number>();
 
   for (const d of preludeDecls) {
     const primary = d.setupInfo.primaryNames[0];
     if (primary && primaryIdx.has(primary)) {
       const prevI = primaryIdx.get(primary)!;
-      const prev = deduped[prevI]!;
+      const prev = dedupedRaw[prevI]!;
       let prevWins = false;
       for (const rc of st.requiredCtors) {
         if (prev.setupInfo.ctors.has(rc) && !d.setupInfo.ctors.has(rc)) {
@@ -1013,13 +996,15 @@ function assembleSnippetCode(
         }
       }
       if (!prevWins) {
-        deduped[prevI] = d;
+        dedupedRaw[prevI] = d;
       }
     } else {
-      if (primary) primaryIdx.set(primary, deduped.length);
-      deduped.push(d);
+      if (primary) primaryIdx.set(primary, dedupedRaw.length);
+      dedupedRaw.push(d);
     }
   }
+
+  const deduped = topoSortDecls(dedupedRaw);
 
   const setupParts: string[] = [];
   if (st.useHiddenDecidable) {
@@ -1041,15 +1026,33 @@ function assembleSnippetCode(
 
   let body = st.block.rawCode;
   if (st.wrapInHiddenNamespace) {
-    body = `namespace Hidden\n${body}\nend Hidden`;
-  } else if (st.wrapMode === "eval") {
+    const hiddenNote = includeComments
+      ? `-- Wrapped in \`namespace Hidden\` so this example doesn't clash with Lean 4's built-in declarations\n`
+      : "";
+    if (setupParts.length === 0) {
+      return {
+        code: `${hiddenNote}namespace Hidden\n${body}\nend Hidden`,
+        hasContext: true
+      };
+    }
+    const setupHdr = includeComments
+      ? `-- Setup auto-included so this example runs standalone in QED64\n`
+      : "";
+    const exHdr = includeComments ? `\n\n-- Example\n` : "\n\n";
+    return {
+      code: `${hiddenNote}namespace Hidden\n${setupHdr}${setupParts.join("\n\n")}${exHdr}${body}\nend Hidden`,
+      hasContext: true
+    };
+  }
+
+  if (st.wrapMode === "eval") {
     body = body.includes("\n") ? `#eval (\n${body}\n)` : `#eval ${body}`;
   } else if (st.wrapMode === "check") {
     body = body.includes("\n") ? `#check (\n${body}\n)` : `#check ${body}`;
   }
 
   if (setupParts.length === 0) {
-    return { code: body, hasContext: st.wrapInHiddenNamespace };
+    return { code: body, hasContext: false };
   }
 
   if (!includeComments) {
@@ -1066,7 +1069,7 @@ function assembleSnippetCode(
   };
 }
 
-async function processBook(book: BookId, tmpDir: string): Promise<void> {
+async function processBook(book: BookId, runner: LeanTopLevelRunner): Promise<void> {
   const bookDir = path.join(SYNCED_DIR, book);
   const manifestPath = path.join(bookDir, "manifest.json");
   const manifest = JSON.parse(await fs.readFile(manifestPath, "utf8")) as BookManifest;
@@ -1181,6 +1184,29 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
     isSynthetic: true
   });
 
+  // Pre-screen EVERY catalog declaration at true top level against Lean 4.36 Init!
+  // Any declaration whose elaboration hits `has already been declared` (e.g. `class Zero`,
+  // `class One`, `def OptionT.mk`, `class Functor`, `inductive Except`, `inductive Bool`)
+  // is marked `collidesWithInit = true` so it NEVER pollutes normal top-level snippets!
+  if (declCatalog.length > 0) {
+    const catCheck = await checkBatch(
+      runner,
+      declCatalog.map((d, i) => ({ key: `cat_${i}`, code: d.setupCode }))
+    );
+    let collidingCount = 0;
+    for (let i = 0; i < declCatalog.length; i++) {
+      const r = catCheck.get(`cat_${i}`);
+      const errJoined = (r?.errs ?? []).join("\n");
+      if (/has already been declared/.test(errJoined)) {
+        declCatalog[i]!.collidesWithInit = true;
+        collidingCount++;
+      }
+    }
+    console.log(
+      `  Catalog pre-screen (${book.toUpperCase()}): ${declCatalog.length} units, ${collidingCount} tagged collidesWithInit (isolated from normal setups)`
+    );
+  }
+
   const catalogByOrder = new Map<number, CatalogDecl>(
     declCatalog.map((d) => [d.order, d])
   );
@@ -1217,10 +1243,10 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
 
   const t0 = Date.now();
   console.log(
-    `\n=== Building Lean 4.36 verified snippets for ${book.toUpperCase()} (${allBlocks.length} blocks: ${normalStates.length} candidates, ${errorStates.length} error demos, ${nonRunnableKeys.size} schematic/empty) ===`
+    `\n=== Building Lean 4.36 top-level verified snippets for ${book.toUpperCase()} (${allBlocks.length} blocks: ${normalStates.length} candidates, ${errorStates.length} error demos, ${nonRunnableKeys.size} schematic/empty) ===`
   );
 
-  const maxRounds = book === "tpil4" ? 4 : 12;
+  const maxRounds = book === "tpil4" ? 5 : 12;
   for (let round = 0; round < maxRounds; round++) {
     const pending = normalStates.filter((s) => !s.done && s.dirty);
     if (pending.length === 0) break;
@@ -1229,7 +1255,7 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
       key: `${s.block.slug}::${s.block.key}`,
       code: assembleSnippetCode(s, catalogByOrder, false).code
     }));
-    const res = await checkBatch(tmpDir, batchInput);
+    const res = await checkBatch(runner, batchInput);
 
     const needProbe: ResolveState[] = [];
     for (const st of pending) {
@@ -1245,6 +1271,7 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
           book === "fpil" &&
           !/expected command/.test(errText) &&
           !/unexpected token/.test(errText) &&
+          !/has already been declared/.test(errText) &&
           (!/unknown (?:identifier|constant|namespace) `/i.test(errText) ||
             /Function expected at|contains universe level metavariables|invalid \{\.\.\.\} notation|expected structure|Invalid `⟨\.\.\.⟩` notation/i.test(
               errText
@@ -1258,7 +1285,7 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
     const probeRes =
       needProbe.length > 0
         ? await checkBatch(
-            tmpDir,
+            runner,
             needProbe.map((s) => ({
               key: `${s.block.slug}::${s.block.key}`,
               code: assembleSnippetCode(s, catalogByOrder, false).code
@@ -1274,35 +1301,12 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
       const errText = st.lastErr;
       const probeText = (probeRes.get(uid)?.errs ?? []).join("\n");
       const needs = parseMissingNeeds(errText, probeText);
+      const allowColliding = st.wrapInHiddenNamespace;
       let mutated = false;
 
-      for (const rc of needs.requiredCtors) {
-        if (!st.requiredCtors.has(rc)) {
-          st.requiredCtors.add(rc);
-          const parent = rc.split(".")[0];
-          if (parent) {
-            for (const ord of Array.from(st.preludeOrders)) {
-              const prev = catalogByOrder.get(ord);
-              if (prev && prev.setupInfo.defines.has(parent) && !prev.setupInfo.ctors.has(rc)) {
-                st.preludeOrders.delete(ord);
-                mutated = true;
-              }
-            }
-          }
-        }
-      }
-
+      // Immediately isolate direct top-level Init collisions (`class Zero`, `class One`,
+      // `inductive Bool`, `axiom propext`, etc.) inside `namespace Hidden ... end Hidden`!
       if (
-        book === "tpil4" &&
-        !st.useHiddenDecidable &&
-        /Reflects c/.test(errText) &&
-        /\bDecidable\b/.test(st.block.rawCode)
-      ) {
-        st.useHiddenDecidable = true;
-        mutated = true;
-      }
-      if (
-        !mutated &&
         !st.wrapInHiddenNamespace &&
         /has already been declared/.test(errText) &&
         isBalancedScopes(st.block.rawCode)
@@ -1310,97 +1314,134 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
         st.wrapInHiddenNamespace = true;
         mutated = true;
       }
-      if (
-        book === "tpil4" &&
-        !mutated &&
-        !st.useVersoFallback &&
-        st.block.versoFallback &&
-        st.block.versoFallback.trim() !== st.block.rawCode.trim()
-      ) {
-        st.useVersoFallback = true;
-        mutated = true;
-      }
 
-      if (book === "fpil") {
-        // Wrap concrete bare expressions in #eval (or #check fallback)
-        if (needs.wantsCommand && st.wrapMode === "raw" && !st.block.isCommand) {
-          st.wrapMode = "eval";
+      if (!mutated) {
+        for (const rc of needs.requiredCtors) {
+          if (!st.requiredCtors.has(rc)) {
+            st.requiredCtors.add(rc);
+            const parent = rc.split(".")[0];
+            if (parent) {
+              for (const ord of Array.from(st.preludeOrders)) {
+                const prev = catalogByOrder.get(ord);
+                if (prev && prev.setupInfo.defines.has(parent) && !prev.setupInfo.ctors.has(rc)) {
+                  st.preludeOrders.delete(ord);
+                  mutated = true;
+                }
+              }
+            }
+          }
+        }
+
+        if (
+          book === "tpil4" &&
+          !st.useHiddenDecidable &&
+          /Reflects c/.test(errText) &&
+          /\bDecidable\b/.test(st.block.rawCode)
+        ) {
+          st.useHiddenDecidable = true;
+          mutated = true;
+        }
+        if (
+          book === "tpil4" &&
+          !mutated &&
+          !st.useVersoFallback &&
+          st.block.versoFallback &&
+          st.block.versoFallback.trim() !== st.block.rawCode.trim()
+        ) {
+          st.useVersoFallback = true;
           mutated = true;
         }
 
-        // Resolve missing identifiers
-        for (const id of needs.idents) {
-          const found = findDeclForIdent(
-            declCatalog,
-            st.block,
-            id,
-            st.preludeOrders,
-            st.requiredCtors
-          );
-          if (found) {
-            st.preludeOrders.add(found.order);
+        if (book === "fpil") {
+          // Wrap concrete bare expressions in #eval (or #check fallback)
+          if (needs.wantsCommand && st.wrapMode === "raw" && !st.block.isCommand) {
+            st.wrapMode = "eval";
             mutated = true;
           }
-        }
 
-        // Resolve dot-notation methods (e.g. fourAndThree.modifyBoth -> Point.modifyBoth, x.toNat -> Pos.toNat)
-        for (const mName of needs.methods) {
-          const found = findDeclForMethod(declCatalog, st.block, mName, st.preludeOrders);
-          if (found) {
-            st.preludeOrders.add(found.order);
+          // Resolve missing identifiers
+          for (const id of needs.idents) {
+            const found = findDeclForIdent(
+              declCatalog,
+              st.block,
+              id,
+              st.preludeOrders,
+              st.requiredCtors,
+              allowColliding
+            );
+            if (found) {
+              st.preludeOrders.add(found.order);
+              mutated = true;
+            }
+          }
+
+          // Resolve dot-notation methods (e.g. fourAndThree.modifyBoth -> Point.modifyBoth, x.toNat -> Pos.toNat)
+          for (const mName of needs.methods) {
+            const found = findDeclForMethod(
+              declCatalog,
+              st.block,
+              mName,
+              st.preludeOrders,
+              allowColliding
+            );
+            if (found) {
+              st.preludeOrders.add(found.order);
+              mutated = true;
+            }
+          }
+
+          // Resolve missing typeclass instances
+          for (const inst of needs.instances) {
+            const found = findDeclForInstance(
+              declCatalog,
+              st.block,
+              inst.cls,
+              inst.typeHint,
+              st.preludeOrders,
+              allowColliding
+            );
+            if (found) {
+              st.preludeOrders.add(found.order);
+              mutated = true;
+            }
+          }
+
+          // Add `deriving Repr` if #eval fails solely due to missing Repr on a prelude type
+          for (const ty of needs.wantsReprFor) {
+            if (!st.extraDerivingRepr.has(ty)) {
+              st.extraDerivingRepr.add(ty);
+              mutated = true;
+            }
+          }
+
+          // Fallback: if nothing else resolved and error indicates shadowed Init / custom infix operator
+          if (
+            !mutated &&
+            /(Function expected at|Type mismatch|Application type mismatch|failed to synthesize|expected structure|invalid \{\.\.\.\} notation|unexpected token|Invalid `⟨\.\.\.⟩` notation)/i.test(
+              errText
+            )
+          ) {
+            const shadowHits = findSamePageShadowedOrOperatorDecls(
+              declCatalog,
+              st.block,
+              st.preludeOrders,
+              allowColliding
+            );
+            for (const h of shadowHits) {
+              st.preludeOrders.add(h.order);
+              mutated = true;
+            }
+          }
+
+          // Fallback for bare #eval expression whose type is a function / Prop / Type without Repr
+          if (
+            !mutated &&
+            st.wrapMode === "eval" &&
+            /Could not synthesize a `ToExpr`, `Repr`, or `ToString`/.test(errText)
+          ) {
+            st.wrapMode = "check";
             mutated = true;
           }
-        }
-
-        // Resolve missing typeclass instances
-        for (const inst of needs.instances) {
-          const found = findDeclForInstance(
-            declCatalog,
-            st.block,
-            inst.cls,
-            inst.typeHint,
-            st.preludeOrders
-          );
-          if (found) {
-            st.preludeOrders.add(found.order);
-            mutated = true;
-          }
-        }
-
-        // Add `deriving Repr` if #eval fails solely due to missing Repr on a prelude type
-        for (const ty of needs.wantsReprFor) {
-          if (!st.extraDerivingRepr.has(ty)) {
-            st.extraDerivingRepr.add(ty);
-            mutated = true;
-          }
-        }
-
-        // Fallback: if nothing else resolved and error indicates shadowed Init / custom infix operator
-        if (
-          !mutated &&
-          /(Function expected at|Type mismatch|Application type mismatch|failed to synthesize|expected structure|invalid \{\.\.\.\} notation|unexpected token|Invalid `⟨\.\.\.⟩` notation)/i.test(
-            errText
-          )
-        ) {
-          const shadowHits = findSamePageShadowedOrOperatorDecls(
-            declCatalog,
-            st.block,
-            st.preludeOrders
-          );
-          for (const h of shadowHits) {
-            st.preludeOrders.add(h.order);
-            mutated = true;
-          }
-        }
-
-        // Fallback for bare #eval expression whose type is a function / Prop / Type without Repr
-        if (
-          !mutated &&
-          st.wrapMode === "eval" &&
-          /Could not synthesize a `ToExpr`, `Repr`, or `ToString`/.test(errText)
-        ) {
-          st.wrapMode = "check";
-          mutated = true;
         }
       }
 
@@ -1417,13 +1458,127 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
     if (changed === 0) break;
   }
 
-  // Enrich FPIL intentional error demos with prerequisite declarations (so QED64 shows the INTENDED error, not Unknown identifier!)
+  // Minimal-setup pruning pass: drop any auto-included prelude declaration that is not actually
+  // required for the snippet to compile cleanly at top level (eliminating unused clutter!).
+  const withPrelude = normalStates.filter((s) => s.done && s.preludeOrders.size > 0);
+  if (withPrelude.length > 0) {
+    let totalPruned = 0;
+    let activeForPruning: ResolveState[] = withPrelude;
+    for (let pass = 0; pass < 3; pass++) {
+      const trials: Array<{ key: string; code: string; st: ResolveState; dropOrd: number }> = [];
+      for (const st of activeForPruning) {
+        const rawTokens = new Set(
+          Array.from(st.block.rawCode.matchAll(/[A-Za-z_][A-Za-z0-9_.']*/g)).map((m) => m[0]!)
+        );
+        const nameCounts = new Map<string, number>();
+        for (const ord of st.preludeOrders) {
+          const decl = catalogByOrder.get(ord);
+          if (!decl) continue;
+          for (const pn of decl.setupInfo.primaryNames) {
+            nameCounts.set(pn, (nameCounts.get(pn) ?? 0) + 1);
+          }
+        }
+        for (const ord of st.preludeOrders) {
+          const decl = catalogByOrder.get(ord);
+          // Safe fast-skip: if a non-colliding, non-builtin primary declaration is uniquely
+          // defined here and literally referenced in the snippet's own body, it cannot be unused.
+          const directlyRequired =
+            decl &&
+            !decl.collidesWithInit &&
+            decl.setupInfo.instances.length === 0 &&
+            decl.setupInfo.primaryNames.some(
+              (pn) =>
+                !BUILTIN_IGNORE.has(pn) &&
+                (nameCounts.get(pn) ?? 0) === 1 &&
+                rawTokens.has(pn)
+            );
+          if (directlyRequired) continue;
+
+          const reduced = new Set(st.preludeOrders);
+          reduced.delete(ord);
+          const trialSt: ResolveState = { ...st, preludeOrders: reduced };
+          trials.push({
+            key: `p${pass}_${st.block.slug}::${st.block.key}::${ord}`,
+            code: assembleSnippetCode(trialSt, catalogByOrder, false).code,
+            st,
+            dropOrd: ord
+          });
+        }
+      }
+      if (trials.length === 0) break;
+      const trialRes = await checkBatch(
+        runner,
+        trials.map((t) => ({ key: t.key, code: t.code }))
+      );
+
+      // Collect individually droppable decls per snippet
+      const droppableBySt = new Map<ResolveState, number[]>();
+      for (const t of trials) {
+        if (trialRes.get(t.key)?.ok) {
+          const arr = droppableBySt.get(t.st) ?? [];
+          arr.push(t.dropOrd);
+          droppableBySt.set(t.st, arr);
+        }
+      }
+      if (droppableBySt.size === 0) break;
+
+      // Try dropping all individually-droppable decls together; verify in 1 batch
+      const combinedTrials: Array<{
+        key: string;
+        code: string;
+        st: ResolveState;
+        drops: number[];
+      }> = [];
+      for (const [st, drops] of droppableBySt.entries()) {
+        const reduced = new Set(st.preludeOrders);
+        for (const d of drops) reduced.delete(d);
+        const trialSt: ResolveState = { ...st, preludeOrders: reduced };
+        combinedTrials.push({
+          key: `c${pass}_${st.block.slug}::${st.block.key}`,
+          code: assembleSnippetCode(trialSt, catalogByOrder, false).code,
+          st,
+          drops
+        });
+      }
+      const combinedRes = await checkBatch(
+        runner,
+        combinedTrials.map((t) => ({ key: t.key, code: t.code }))
+      );
+
+      let prunedThisPass = 0;
+      const nextActive: ResolveState[] = [];
+      for (const ct of combinedTrials) {
+        if (combinedRes.get(ct.key)?.ok) {
+          for (const d of ct.drops) ct.st.preludeOrders.delete(d);
+          prunedThisPass += ct.drops.length;
+          if (ct.st.preludeOrders.size > 0) nextActive.push(ct.st);
+        } else if (ct.drops.length > 0) {
+          // Safe fallback: drop just one verified-redundant decl and recheck next pass
+          ct.st.preludeOrders.delete(ct.drops[0]!);
+          prunedThisPass += 1;
+          if (ct.st.preludeOrders.size > 0) nextActive.push(ct.st);
+        }
+      }
+      totalPruned += prunedThisPass;
+      console.log(
+        `  Prune pass ${pass}: tested=${trials.length}, pruned=${prunedThisPass} (${((Date.now() - t0) / 1000).toFixed(1)}s)`
+      );
+      if (prunedThisPass === 0 || nextActive.length === 0) break;
+      activeForPruning = nextActive;
+    }
+    if (totalPruned > 0) {
+      console.log(`  Pruned ${totalPruned} redundant auto-included setup declaration(s) for ${book.toUpperCase()}.`);
+    }
+  }
+
+  // Enrich FPIL intentional error demos with prerequisite declarations (so QED64 shows the INTENDED error,
+  // not Unknown identifier or spurious top-level Init declaration collisions!)
   if (book === "fpil" && errorStates.length > 0) {
     for (let round = 0; round < 3; round++) {
       const pendingErr = errorStates.filter((s) => s.dirty);
       if (pendingErr.length === 0) break;
       const res = await checkBatch(
-        tmpDir,
+        runner,
         pendingErr.map((s) => ({
           key: `${s.block.slug}::${s.block.key}`,
           code: assembleSnippetCode(s, catalogByOrder, false).code
@@ -1435,21 +1590,36 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
         st.dirty = false;
         const uid = `${st.block.slug}::${st.block.key}`;
         const errText = (res.get(uid)?.errs ?? []).join("\n");
-        const needs = parseMissingNeeds(errText);
-        // Only resolve missing prerequisites — never change error demo into passing if it's supposed to error!
         let mutated = false;
-        for (const id of needs.idents) {
-          const found = findDeclForIdent(
-            declCatalog,
-            st.block,
-            id,
-            st.preludeOrders,
-            st.requiredCtors
-          );
-          // Only pull from earlier in the same page or chapter for error demos
-          if (found && found.order < st.block.order && found.chapter === st.block.chapter) {
-            st.preludeOrders.add(found.order);
-            mutated = true;
+
+        // If an error demo only fails because its example name clashes with Lean 4.36 Init
+        // (e.g. `def id`, `def List.count`, `theorem Nat.le_succ_of_le`), wrap in `namespace Hidden`
+        // so QED64 displays the book's REAL intended error!
+        if (
+          !st.wrapInHiddenNamespace &&
+          /has already been declared/.test(errText) &&
+          isBalancedScopes(st.block.rawCode)
+        ) {
+          st.wrapInHiddenNamespace = true;
+          mutated = true;
+        }
+
+        if (!mutated) {
+          const needs = parseMissingNeeds(errText);
+          for (const id of needs.idents) {
+            const found = findDeclForIdent(
+              declCatalog,
+              st.block,
+              id,
+              st.preludeOrders,
+              st.requiredCtors,
+              false
+            );
+            // Only pull from earlier in the same page or chapter for error demos
+            if (found && found.order < st.block.order && found.chapter === st.block.chapter) {
+              st.preludeOrders.add(found.order);
+              mutated = true;
+            }
           }
         }
         if (mutated) {
@@ -1461,7 +1631,7 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
     }
   }
 
-  // STRICT EXIT-CODE-0 FINAL VERIFICATION of all passing normal snippets!
+  // STRICT TRUE TOP-LEVEL EXIT-CODE-0 FINAL VERIFICATION of all passing normal snippets!
   const passingCandidates = normalStates
     .filter((s) => s.done)
     .map((s) => {
@@ -1475,7 +1645,7 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
     });
 
   const strictPassed = await strictVerifyAll(
-    tmpDir,
+    runner,
     passingCandidates.map((c) => ({ key: c.uid, code: c.code }))
   );
 
@@ -1548,7 +1718,7 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
     }
   }
 
-  // Persist updated JSONs cleanly
+  // Persist updated JSONs cleanly (verbatim `mainHtml` strictly untouched!)
   const updatedHashes: string[] = [];
   for (const p of pages) {
     const bucket = byPage.get(p.slug)!;
@@ -1570,7 +1740,7 @@ async function processBook(book: BookId, tmpDir: string): Promise<void> {
   await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
 
   console.log(
-    `  [DONE ${book.toUpperCase()}] verified=${verifiedCount} (withContext=${withContextCount}, wrapped=${wrappedCount}), expected-error=${expectedErrorCount}, non-runnable=${nonRunnableCount} (strictly verified exit-0!)`
+    `  [DONE ${book.toUpperCase()}] verified=${verifiedCount} (withContext=${withContextCount}, wrapped=${wrappedCount}), expected-error=${expectedErrorCount}, non-runnable=${nonRunnableCount} (strictly top-level verified exit-0!)`
   );
   if (unresolvedList.length > 0) {
     console.log(`  Unresolved / classified non-runnable (${unresolvedList.length}):`);
@@ -1599,8 +1769,9 @@ async function main(): Promise<void> {
 
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lad-book-snippets-"));
   try {
+    const runner = await LeanTopLevelRunner.create(tmpDir, { compileNative: true });
     for (const book of books) {
-      await processBook(book, tmpDir);
+      await processBook(book, runner);
     }
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
