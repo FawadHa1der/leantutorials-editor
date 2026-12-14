@@ -17,7 +17,7 @@
       "num": "1.",
       "title": "Introduction",
       "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Introduction/",
-      "contentHash": "4b5537dbfc08ef11",
+      "contentHash": "19d9f4f03ac7f672",
       "sections": [
         {
           "id": "computers-and-theorem-proving",
@@ -48,7 +48,7 @@
       "num": "2.",
       "title": "Dependent Type Theory",
       "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Dependent-Type-Theory/",
-      "contentHash": "c217f756ac3e8729",
+      "contentHash": "483afe3d205505b8",
       "sections": [
         {
           "id": "simple-type-theory",
@@ -104,7 +104,7 @@
       "num": "3.",
       "title": "Propositions and Proofs",
       "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Propositions-and-Proofs/",
-      "contentHash": "a74f1c7db482d1f6",
+      "contentHash": "79c2cbccc3b6d4b5",
       "sections": [
         {
           "id": "propositions-as-types",
@@ -170,7 +170,7 @@
       "num": "4.",
       "title": "Quantifiers and Equality",
       "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Quantifiers-and-Equality/",
-      "contentHash": "92a075b810342889",
+      "contentHash": "4d2549e340cf9b14",
       "sections": [
         {
           "id": "the-universal-quantifier",
@@ -211,7 +211,7 @@
       "num": "5.",
       "title": "Tactics",
       "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Tactics/",
-      "contentHash": "1ebc3a119034547c",
+      "contentHash": "1b249798c7ccfe55",
       "sections": [
         {
           "id": "entering-tactic-mode",
@@ -272,7 +272,7 @@
       "num": "6.",
       "title": "Interacting with Lean",
       "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Interacting-with-Lean/",
-      "contentHash": "d1e8be5c31f27af7",
+      "contentHash": "9c27e4fd0745ef01",
       "sections": [
         {
           "id": "messages",
@@ -363,7 +363,7 @@
       "num": "7.",
       "title": "Inductive Types",
       "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Inductive-Types/",
-      "contentHash": "f3bc35584f29c779",
+      "contentHash": "8dabede27d0f9037",
       "sections": [
         {
           "id": "enumerated-types",
@@ -424,7 +424,7 @@
       "num": "8.",
       "title": "Induction and Recursion",
       "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Induction-and-Recursion/",
-      "contentHash": "94c87fc5edd96f99",
+      "contentHash": "34cfc7897a8603ce",
       "sections": [
         {
           "id": "pattern-matching",
@@ -490,7 +490,7 @@
       "num": "9.",
       "title": "Structures and Records",
       "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Structures-and-Records/",
-      "contentHash": "c6f51c0e73e99b3d",
+      "contentHash": "74724057b1e75e65",
       "sections": [
         {
           "id": "declaring-structures",
@@ -516,7 +516,7 @@
       "num": "10.",
       "title": "Type Classes",
       "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Type-Classes/",
-      "contentHash": "77c9a2c388a613ba",
+      "contentHash": "e484a8cd914d24eb",
       "sections": [
         {
           "id": "chaining-instances",
@@ -577,7 +577,7 @@
       "num": "11.",
       "title": "The Conversion Tactic Mode",
       "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/The-Conversion-Tactic-Mode/",
-      "contentHash": "3a9829e6c9722b0b",
+      "contentHash": "bb4f579413e97435",
       "sections": [
         {
           "id": "basic-navigation-and-rewriting",
@@ -608,7 +608,7 @@
       "num": "12.",
       "title": "Axioms and Computation",
       "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Axioms-and-Computation/",
-      "contentHash": "b62412accafd3c0a",
+      "contentHash": "7bc2d8330419c37b",
       "sections": [
         {
           "id": "historical-and-philosophical-context",
