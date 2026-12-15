@@ -7059,14 +7059,14 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Verify by `rfl` that `IO α = EIO IO.Error α`, `EIO ε α = EST ε IO.RealWorld α`, and `BaseIO α = ST IO.RealWorld α`!",
             durationMs: 3400,
             highlightCode:
-              "theorem io_unfold (α : Type) : IO α = (Void IO.RealWorld → EST.Out IO.Error IO.RealWorld α) := rfl",
+              "theorem io_unfold (α : Type) : IO α = EST IO.Error IO.RealWorld α := rfl",
             leanCheck:
-              "theorem io_unfold_p3 (α : Type) :\n    IO α = (Void IO.RealWorld → EST.Out IO.Error IO.RealWorld α) := rfl\ntheorem baseio_unfold_p3 (α : Type) :\n    BaseIO α = (Void IO.RealWorld → ST.Out IO.RealWorld α) := rfl",
+              "theorem io_unfold_p3 (α : Type) :\n    IO α = EST IO.Error IO.RealWorld α := rfl\ntheorem baseio_unfold_p3 (α : Type) :\n    BaseIO α = ST IO.RealWorld α := rfl",
             visual: {
               template: "balance-scale",
               title: "DEFINITIONAL EXPANSION OF IO α",
               leftPan: { label: "IO α", expr: "IO α", badge: "@[reducible]" },
-              rightPan: { label: "World Fn", expr: "Void W → Out", badge: "EST" },
+              rightPan: { label: "World Fn", expr: "EST IO.Error RealWorld α", badge: "EST" },
               initialTilt: "left",
               stamp: "✓ rfl Identity!",
               steps: [
@@ -7074,19 +7074,19 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   id: "pw-1",
                   buttonLabel: "Unfold IO",
                   leftExpr: "EIO IO.Error α",
-                  rightExpr: "Void W → Out",
+                  rightExpr: "EST IO.Error RealWorld α",
                   tilt: "left",
                   rule: "δ (IO)",
                   note: "`IO α` unfolds directly to `EIO IO.Error α`."
                 },
                 {
                   id: "pw-2",
-                  buttonLabel: "Unfold EIO & EST",
-                  leftExpr: "Void W → Out",
-                  rightExpr: "Void W → Out",
+                  buttonLabel: "Unfold EIO",
+                  leftExpr: "EST IO.Error RealWorld α",
+                  rightExpr: "EST IO.Error RealWorld α",
                   tilt: "balanced",
                   rule: "rfl",
-                  note: "Both sides are definitionally identical — **`rfl`** proves `IO α = (Void IO.RealWorld → EST.Out IO.Error IO.RealWorld α)`!"
+                  note: "Both sides are definitionally identical — **`rfl`** proves `IO α = EST IO.Error IO.RealWorld α` (and `BaseIO α = ST IO.RealWorld α`)!"
                 }
               ]
             }
