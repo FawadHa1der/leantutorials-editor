@@ -604,7 +604,8 @@ function findDeclForIdent(
   ident: string,
   alreadyOrders: Set<number>,
   requiredCtors: Set<string>,
-  allowColliding = false
+  allowColliding = false,
+  earlierOnly = false
 ): CatalogDecl | null {
   if (!allowColliding && BUILTIN_IGNORE.has(ident)) return null;
 
@@ -628,6 +629,7 @@ function findDeclForIdent(
 
   for (const d of catalog) {
     if (d.sourceBlockOrder === target.order || alreadyOrders.has(d.order)) continue;
+    if (earlierOnly && d.order >= target.order) continue;
     if (!allowColliding && d.collidesWithInit) continue;
     if (collidesWithTarget(d, target)) continue;
 
@@ -671,15 +673,38 @@ function findDeclForMethod(
   target: BookBlock,
   methodName: string,
   alreadyOrders: Set<number>,
-  allowColliding = false
+  allowColliding = false,
+  earlierOnly = false
 ): CatalogDecl | null {
   if (GENERIC_METHOD_IGNORE.has(methodName)) return null;
+  const knownContext =
+    target.rawCode +
+    "\n" +
+    catalog
+      .filter((c) => alreadyOrders.has(c.order))
+      .map((c) => c.setupCode)
+      .join("\n");
   const candidates: Array<{ d: CatalogDecl; score: number }> = [];
   for (const d of catalog) {
     if (d.sourceBlockOrder === target.order || alreadyOrders.has(d.order)) continue;
+    if (earlierOnly && d.order >= target.order) continue;
     if (!allowColliding && d.collidesWithInit) continue;
     if (collidesWithTarget(d, target)) continue;
-    if (!d.setupInfo.methods.has(methodName)) continue;
+    const quals = d.setupInfo.methods.get(methodName);
+    if (!quals) continue;
+    // For cross-page methods, require the receiver type to be either a built-in (e.g. `Nat.plusL`)
+    // or actually referenced in the snippet / its current prelude (prevents pulling unrelated
+    // `Finite.asType` / `NestedPairs.asType` when `DBType.asType` is what's needed!).
+    if (d.pageIdx !== target.pageIdx) {
+      const relevant = quals.some((q) => {
+        const parent = q.split(".")[0] ?? "";
+        if (!parent) return false;
+        if (BUILTIN_IGNORE.has(parent)) return true;
+        const escaped = parent.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return new RegExp(`\\b${escaped}\\b`).test(knownContext);
+      });
+      if (!relevant) continue;
+    }
     candidates.push({ d, score: proximityScore(d, target) });
   }
   candidates.sort((a, b) => b.score - a.score);
@@ -692,11 +717,13 @@ function findDeclForInstance(
   cls: string,
   typeHint: string,
   alreadyOrders: Set<number>,
-  allowColliding = false
+  allowColliding = false,
+  earlierOnly = false
 ): CatalogDecl | null {
   const candidates: Array<{ d: CatalogDecl; score: number }> = [];
   for (const d of catalog) {
     if (d.sourceBlockOrder === target.order || alreadyOrders.has(d.order)) continue;
+    if (earlierOnly && d.order >= target.order) continue;
     if (!allowColliding && d.collidesWithInit) continue;
     if (collidesWithTarget(d, target)) continue;
 
@@ -1360,6 +1387,7 @@ async function processBook(book: BookId, runner: LeanTopLevelRunner): Promise<vo
           }
 
           // Resolve missing identifiers
+          const resolvedMethods = new Set<string>();
           for (const id of needs.idents) {
             const found = findDeclForIdent(
               declCatalog,
@@ -1371,12 +1399,14 @@ async function processBook(book: BookId, runner: LeanTopLevelRunner): Promise<vo
             );
             if (found) {
               st.preludeOrders.add(found.order);
+              for (const m of found.setupInfo.methods.keys()) resolvedMethods.add(m);
               mutated = true;
             }
           }
 
-          // Resolve dot-notation methods (e.g. fourAndThree.modifyBoth -> Point.modifyBoth, x.toNat -> Pos.toNat)
+          // Resolve dot-notation methods (fallback when qualified Type.method wasn't already resolved)
           for (const mName of needs.methods) {
+            if (resolvedMethods.has(mName)) continue;
             const found = findDeclForMethod(
               declCatalog,
               st.block,
@@ -1571,26 +1601,93 @@ async function processBook(book: BookId, runner: LeanTopLevelRunner): Promise<vo
     }
   }
 
-  // Enrich FPIL intentional error demos with prerequisite declarations (so QED64 shows the INTENDED error,
-  // not Unknown identifier or spurious top-level Init declaration collisions!)
+  // Enrich intentional error demos with strictly-earlier prerequisite declarations so QED64 shows
+  // the book's REAL intended error (e.g., `_` hole types, unsolved goals, type mismatch) rather than
+  // missing-symbol errors (`Invalid field plusL`, `Unknown identifier Tail.sumHelper`, `Unknown constant Nat.plusR`)
+  // or spurious top-level Init declaration collisions!
   if (book === "fpil" && errorStates.length > 0) {
-    for (let round = 0; round < 3; round++) {
+    type ErrSnapshot = {
+      wrapMode: "raw" | "eval" | "check";
+      preludeOrders: Set<number>;
+      requiredCtors: Set<string>;
+      wrapInHiddenNamespace: boolean;
+    };
+    const prevSnapshots = new Map<ResolveState, ErrSnapshot>();
+
+    for (let round = 0; round < 10; round++) {
       const pendingErr = errorStates.filter((s) => s.dirty);
       if (pendingErr.length === 0) break;
+
+      // Primary check runs under exact QED64 default options (autoImplicit = true) so
+      // signatures like `Vect α n → Vect α k → Vect α (n.plusL k)` reach `n.plusL` immediately!
       const res = await checkBatch(
         runner,
         pendingErr.map((s) => ({
           key: `${s.block.slug}::${s.block.key}`,
           code: assembleSnippetCode(s, catalogByOrder, false).code
-        })),
-        "set_option autoImplicit false"
+        }))
       );
+
+      // Targeted autoImplicit=false probe when primary error may reflect an auto-bound
+      // missing type/function in either the snippet or an auto-included setup declaration
+      // (e.g. `Function expected at BinTree`, `abbrev Row : Schema → Type` with unknown `Schema`)!
+      const needProbe: ResolveState[] = [];
+      for (const st of pendingErr) {
+        const uid = `${st.block.slug}::${st.block.key}`;
+        const r = res.get(uid);
+        const errText = (r?.errs ?? []).join("\n");
+        if (
+          !r?.ok &&
+          !/has already been declared/.test(errText) &&
+          /Function expected at|Invalid field|Invalid dotted identifier|expected structure|invalid \{\.\.\.\} notation|Type mismatch/i.test(
+            errText
+          )
+        ) {
+          needProbe.push(st);
+        }
+      }
+      const probeRes =
+        needProbe.length > 0
+          ? await checkBatch(
+              runner,
+              needProbe.map((s) => ({
+                key: `${s.block.slug}::${s.block.key}`,
+                code: assembleSnippetCode(s, catalogByOrder, false).code
+              })),
+              "set_option autoImplicit false"
+            )
+          : new Map<string, CheckResult>();
+
       let changed = 0;
       for (const st of pendingErr) {
         st.dirty = false;
         const uid = `${st.block.slug}::${st.block.key}`;
-        const errText = (res.get(uid)?.errs ?? []).join("\n");
+        const r = res.get(uid);
+
+        // Safety guard: if an earlier round accidentally turned an intentional error demo green,
+        // revert to the previous snapshot and stop mutating it!
+        if (r?.ok) {
+          const prev = prevSnapshots.get(st);
+          if (prev) {
+            st.wrapMode = prev.wrapMode;
+            st.preludeOrders = prev.preludeOrders;
+            st.requiredCtors = prev.requiredCtors;
+            st.wrapInHiddenNamespace = prev.wrapInHiddenNamespace;
+          }
+          continue;
+        }
+
+        const errText = (r?.errs ?? []).join("\n");
+        const probeText = (probeRes.get(uid)?.errs ?? []).join("\n");
         let mutated = false;
+
+        // Snapshot before applying any mutation in this round
+        const snapshot: ErrSnapshot = {
+          wrapMode: st.wrapMode,
+          preludeOrders: new Set(st.preludeOrders),
+          requiredCtors: new Set(st.requiredCtors),
+          wrapInHiddenNamespace: st.wrapInHiddenNamespace
+        };
 
         // If an error demo only fails because its example name clashes with Lean 4.36 Init
         // (e.g. `def id`, `def List.count`, `theorem Nat.le_succ_of_le`), wrap in `namespace Hidden`
@@ -1605,7 +1702,34 @@ async function processBook(book: BookId, runner: LeanTopLevelRunner): Promise<vo
         }
 
         if (!mutated) {
-          const needs = parseMissingNeeds(errText);
+          const needs = parseMissingNeeds(errText, probeText);
+
+          // Wrap bare expression error demos (e.g. `[1, 2, 3, 4].drop (2 : Pos)`) in `#eval`
+          // so Lean reports the real type/coercion error instead of `expected command`!
+          if (needs.wantsCommand && st.wrapMode === "raw" && !st.block.isCommand) {
+            st.wrapMode = "eval";
+            mutated = true;
+          }
+
+          // Swap out constructor-incompatible definitions (e.g. `structure Pos` -> `inductive Pos` for `Pos.one`)
+          for (const rc of needs.requiredCtors) {
+            if (!st.requiredCtors.has(rc)) {
+              st.requiredCtors.add(rc);
+              const parent = rc.split(".")[0];
+              if (parent) {
+                for (const ord of Array.from(st.preludeOrders)) {
+                  const prev = catalogByOrder.get(ord);
+                  if (prev && prev.setupInfo.defines.has(parent) && !prev.setupInfo.ctors.has(rc)) {
+                    st.preludeOrders.delete(ord);
+                    mutated = true;
+                  }
+                }
+              }
+            }
+          }
+
+          // Resolve strictly-earlier identifiers across the book (e.g. `Nat.plusR`, `BinTree`, `Tail.sumHelper`, `DBType`)
+          const resolvedMethods = new Set<string>();
           for (const id of needs.idents) {
             const found = findDeclForIdent(
               declCatalog,
@@ -1613,16 +1737,72 @@ async function processBook(book: BookId, runner: LeanTopLevelRunner): Promise<vo
               id,
               st.preludeOrders,
               st.requiredCtors,
-              false
+              false,
+              true
             );
-            // Only pull from earlier in the same page or chapter for error demos
-            if (found && found.order < st.block.order && found.chapter === st.block.chapter) {
+            if (found) {
+              st.preludeOrders.add(found.order);
+              for (const m of found.setupInfo.methods.keys()) resolvedMethods.add(m);
+              mutated = true;
+            }
+          }
+
+          // Resolve strictly-earlier dot-notation methods (fallback when qualified Type.method wasn't already resolved)
+          for (const mName of needs.methods) {
+            if (resolvedMethods.has(mName)) continue;
+            const found = findDeclForMethod(
+              declCatalog,
+              st.block,
+              mName,
+              st.preludeOrders,
+              false,
+              true
+            );
+            if (found) {
               st.preludeOrders.add(found.order);
               mutated = true;
             }
           }
+
+          // Resolve strictly-earlier typeclass instances (e.g. `OfNat Pos` in `controlling-instance-search#block-6`
+          // so Lean reaches the book's real `HPlus Pos Nat ?m` stuck-instance error!).
+          // Because `earlierOnly = true`, this NEVER pulls future instances introduced after the error demo.
+          for (const inst of needs.instances) {
+            const found = findDeclForInstance(
+              declCatalog,
+              st.block,
+              inst.cls,
+              inst.typeHint,
+              st.preludeOrders,
+              false,
+              true
+            );
+            if (found) {
+              st.preludeOrders.add(found.order);
+              mutated = true;
+            }
+          }
+
+          // Resolve strictly-earlier same-page macros / custom operators (e.g. `c!` macro in typed queries)
+          if (
+            !mutated &&
+            /(unexpected token|expected token|Unknown identifier|Function expected at)/i.test(errText)
+          ) {
+            const shadowHits = findSamePageShadowedOrOperatorDecls(
+              declCatalog,
+              st.block,
+              st.preludeOrders,
+              false
+            );
+            for (const h of shadowHits) {
+              st.preludeOrders.add(h.order);
+              mutated = true;
+            }
+          }
         }
+
         if (mutated) {
+          prevSnapshots.set(st, snapshot);
           st.dirty = true;
           changed++;
         }
@@ -1704,6 +1884,7 @@ async function processBook(book: BookId, runner: LeanTopLevelRunner): Promise<vo
     bucket.snippets[st.block.key] = assembled.code;
     const meta: RunnableSnippetMeta = { status: "expected-error" };
     if (assembled.hasContext) meta.hasContext = true;
+    if (st.wrapMode === "eval" || st.wrapMode === "check") meta.wrapped = st.wrapMode;
     bucket.meta[st.block.key] = meta;
     expectedErrorCount++;
   }
